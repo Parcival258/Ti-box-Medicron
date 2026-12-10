@@ -1,6 +1,7 @@
 import type { Dispatch, FormEvent, SetStateAction } from 'react'
 import type { EquipmentCatalogs } from '@/features/inventory/types/equipmentCatalogs'
-import type { Equipment } from '@/features/inventory/types/equipmentCore'
+import { SignaturePad } from '@/shared/ui/SignaturePad'
+import type { LoanEquipment } from '../types'
 import type { LoanFormState } from '../utils/loanFormState'
 import { equipmentLabel } from '../utils/loanDisplay'
 import { Input, SearchableSelect, Select, Textarea } from './LoanFieldControls'
@@ -9,10 +10,10 @@ type LoanRequestPanelProps = {
   canCreate: boolean
   canRequest: boolean
   catalogs: EquipmentCatalogs | null
-  equipment: Equipment[]
   form: LoanFormState
   hasError: boolean
   isSubmitting: boolean
+  requestableEquipment: LoanEquipment[]
   setForm: Dispatch<SetStateAction<LoanFormState>>
   onCreate: (event: FormEvent) => void
   onRequest: (event: FormEvent) => void
@@ -29,10 +30,10 @@ export function LoanRequestPanel({
   canCreate,
   canRequest,
   catalogs,
-  equipment,
   form,
   hasError,
   isSubmitting,
+  requestableEquipment,
   setForm,
   onCreate,
   onRequest,
@@ -44,13 +45,13 @@ export function LoanRequestPanel({
           {canCreate ? 'Registro' : 'Solicitud'}
         </p>
         <h3 className="mt-1 text-lg font-semibold text-white">
-          {canCreate ? 'Nuevo prestamo' : 'Solicitar equipo'}
+          {canCreate ? 'Nuevo préstamo' : 'Solicitar equipo'}
         </h3>
       </div>
 
       {hasError && (
         <p className="rounded-md border border-red-900 bg-red-950/30 px-3 py-2 text-sm text-red-200">
-          No fue posible guardar la operacion.
+          No fue posible guardar la operación.
         </p>
       )}
 
@@ -58,10 +59,10 @@ export function LoanRequestPanel({
         <form className="space-y-3" onSubmit={onCreate}>
           <SearchableSelect
             label="Equipo"
-            placeholder="Buscar por codigo, serial, marca o modelo"
+            placeholder="Buscar por código, serial, marca o modelo"
             value={form.equipmentId}
             onChange={(equipmentId) => setForm((current) => ({ ...current, equipmentId }))}
-            options={equipment.map((item) => ({
+            options={requestableEquipment.map((item) => ({
               label: equipmentLabel(item),
               searchText: [
                 item.internalCode,
@@ -124,13 +125,13 @@ export function LoanRequestPanel({
             onChange={(requestMode) => setForm((current) => ({ ...current, requestMode }))}
             options={requestModeOptions}
           />
-          <Textarea
-            label="Firma imagen"
+          <SignaturePad
+            label="Firma de entrega (opcional)"
             value={form.signatureImage}
             onChange={(signatureImage) => setForm((current) => ({ ...current, signatureImage }))}
           />
           <Textarea
-            label="Observacion"
+            label="Observación"
             value={form.notes}
             onChange={(notes) => setForm((current) => ({ ...current, notes }))}
           />
@@ -145,7 +146,7 @@ export function LoanRequestPanel({
             }
             type="submit"
           >
-            {isSubmitting ? 'Guardando...' : 'Crear prestamo'}
+            {isSubmitting ? 'Guardando...' : 'Crear préstamo'}
           </button>
         </form>
       ) : canRequest ? (

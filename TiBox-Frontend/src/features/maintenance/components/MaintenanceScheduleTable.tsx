@@ -1,4 +1,4 @@
-import type { MouseEvent } from 'react'
+import { ContextActionButton } from '@/shared/ui/contextActionMenu/ContextActionMenu'
 import { AppLoader } from '@/shared/ui/Loaders'
 import { formatDate } from '@/shared/utils/dateFormat'
 import {
@@ -11,17 +11,19 @@ import { scheduleEquipmentName } from '../utils/maintenanceDisplay'
 
 type MaintenanceScheduleTableProps = {
   canClose: boolean
+  canManageActions: boolean
   openSchedules: MaintenanceSchedule[]
   status: 'loading' | 'ready' | 'error'
   onFinish: (schedule: MaintenanceSchedule) => void
   onOpenContextMenu: (
     schedule: MaintenanceSchedule,
-    event: MouseEvent<HTMLTableRowElement>,
+    position: { x: number; y: number },
   ) => void
 }
 
 export function MaintenanceScheduleTable({
   canClose,
+  canManageActions,
   openSchedules,
   status,
   onFinish,
@@ -82,20 +84,30 @@ export function MaintenanceScheduleTable({
               </dd>
             </div>
             <div className="col-span-2">
-              <dt className="text-slate-500">Tecnico</dt>
+              <dt className="text-slate-500">Técnico</dt>
               <dd className="mt-0.5 text-slate-300">
                 {schedule.assignedTechnician?.name ?? 'Sin asignar'}
               </dd>
             </div>
           </dl>
-          {canClose && (
-            <button
-              className="mt-3 rounded-md border border-cyan-700 px-3 py-1.5 text-sm font-medium text-cyan-100 transition hover:border-cyan-400"
-              type="button"
-              onClick={() => onFinish(schedule)}
-            >
-              Finalizar
-            </button>
+          {(canClose || canManageActions) && (
+            <div className="mt-3 flex items-center gap-2">
+              {canClose && (
+                <button
+                  className="rounded-md border border-cyan-700 px-3 py-1.5 text-sm font-medium text-cyan-100 transition hover:border-cyan-400"
+                  type="button"
+                  onClick={() => onFinish(schedule)}
+                >
+                  Finalizar
+                </button>
+              )}
+              {canManageActions && (
+                <ContextActionButton
+                  label={`Acciones para ${scheduleEquipmentName(schedule)}`}
+                  onOpen={(position) => onOpenContextMenu(schedule, position)}
+                />
+              )}
+            </div>
           )}
         </article>
       ))}
@@ -109,7 +121,12 @@ export function MaintenanceScheduleTable({
             <th className="px-4 py-3 font-medium">Tipo</th>
             <th className="px-4 py-3 font-medium">Estado</th>
             <th className="px-4 py-3 font-medium">Prioridad</th>
-            <th className="px-4 py-3 font-medium">Tecnico</th>
+            <th className="px-4 py-3 font-medium">Técnico</th>
+            {canManageActions && (
+              <th className="px-3 py-3 text-right font-medium">
+                <span className="sr-only">Acciones</span>
+              </th>
+            )}
           </tr>
         </thead>
         <tbody>
@@ -123,7 +140,16 @@ export function MaintenanceScheduleTable({
                   onFinish(schedule)
                 }
               }}
-              onContextMenu={(event) => onOpenContextMenu(schedule, event)}
+              onKeyDown={(event) => {
+                if (canClose && (event.key === 'Enter' || event.key === ' ')) {
+                  event.preventDefault()
+                  onFinish(schedule)
+                }
+              }}
+              onContextMenu={(event) => {
+                event.preventDefault()
+                onOpenContextMenu(schedule, { x: event.clientX, y: event.clientY })
+              }}
             >
               <td className="px-4 py-3 text-white">{formatDate(schedule.scheduledFor)}</td>
               <td className="px-4 py-3 text-slate-300">{scheduleEquipmentName(schedule)}</td>
@@ -141,6 +167,16 @@ export function MaintenanceScheduleTable({
               <td className="px-4 py-3 text-slate-300">
                 {schedule.assignedTechnician?.name ?? 'Sin asignar'}
               </td>
+              {canManageActions && (
+                <td className="px-3 py-3 text-right">
+                  <div className="flex justify-end">
+                    <ContextActionButton
+                      label={`Acciones para ${scheduleEquipmentName(schedule)}`}
+                      onOpen={(position) => onOpenContextMenu(schedule, position)}
+                    />
+                  </div>
+                </td>
+              )}
             </tr>
           ))}
         </tbody>

@@ -1,16 +1,63 @@
-import { AlertsPage, MyCasesPage } from '@/features/alerts'
-import { ChatPage } from '@/features/chat'
-import { InfoPage } from '@/features/info'
-import { InventoryPage } from '@/features/inventory'
-import { EquipmentLoansPage } from '@/features/loans'
-import { MaintenancePage } from '@/features/maintenance'
-import { ConfigurationPage, HeadquartersPage, SystemLogsPage } from '@/features/settings'
-import { UserManagementPage } from '@/features/users'
+import { lazy, Suspense } from 'react'
+import { AppLoader } from '@/shared/ui/Loaders'
 import type { useWorkspaceController } from './hooks/useWorkspaceController'
 import type { User } from '@/features/users/types'
 import type { UserPreferences } from '@/shared/types/ui'
 import type { ConfirmAction } from './hooks/useConfirmAction'
 import type { Alert } from '@/features/alerts/types'
+
+const AlertsPage = lazy(() =>
+  import('@/features/alerts/pages/AlertsPage').then((module) => ({ default: module.AlertsPage }))
+)
+const MyCasesPage = lazy(() =>
+  import('@/features/alerts/pages/MyCasesPage').then((module) => ({ default: module.MyCasesPage }))
+)
+const ChatPage = lazy(() =>
+  import('@/features/chat/pages/ChatPage').then((module) => ({ default: module.ChatPage }))
+)
+const InfoPage = lazy(() =>
+  import('@/features/info/pages/InfoPage').then((module) => ({ default: module.InfoPage }))
+)
+const InventoryPage = lazy(() =>
+  import('@/features/inventory/pages/InventoryPage').then((module) => ({
+    default: module.InventoryPage,
+  }))
+)
+const EquipmentLoansPage = lazy(() =>
+  import('@/features/loans/pages/EquipmentLoansPage').then((module) => ({
+    default: module.EquipmentLoansPage,
+  }))
+)
+const MaintenancePage = lazy(() =>
+  import('@/features/maintenance/pages/MaintenancePage').then((module) => ({
+    default: module.MaintenancePage,
+  }))
+)
+const AuditLogsPage = lazy(() =>
+  import('@/features/settings/pages/AuditLogsPage').then((module) => ({
+    default: module.AuditLogsPage,
+  }))
+)
+const ConfigurationPage = lazy(() =>
+  import('@/features/settings/pages/ConfigurationPage').then((module) => ({
+    default: module.ConfigurationPage,
+  }))
+)
+const HeadquartersPage = lazy(() =>
+  import('@/features/settings/pages/SettingsPage').then((module) => ({
+    default: module.HeadquartersPage,
+  }))
+)
+const SystemLogsPage = lazy(() =>
+  import('@/features/settings/pages/SystemLogsPage').then((module) => ({
+    default: module.SystemLogsPage,
+  }))
+)
+const UserManagementPage = lazy(() =>
+  import('@/features/users/pages/UserManagementPage').then((module) => ({
+    default: module.UserManagementPage,
+  }))
+)
 
 type Workspace = ReturnType<typeof useWorkspaceController>
 
@@ -54,22 +101,28 @@ export function AppView({
 
   return (
     <div className="app-view-transition" key={state.activeView}>
-      {state.activeView === 'inventory' && (
-        <InventoryPage
-          canAssignEquipment={permissions.canAssignEquipment}
-          canCreateEquipment={permissions.canCreateEquipment}
-          canCreateFailureReports={permissions.canCreateFailureReports}
-          canCreateMaintenance={permissions.canCreateMaintenance}
-          canDeleteEquipment={permissions.canDeleteEquipment}
-          canManageEquipmentAttachments={permissions.canManageEquipmentAttachments}
-          canManageFailureReports={permissions.canManageFailureReports}
-          canReturnEquipment={permissions.canReturnEquipment}
-          canUpdateEquipment={permissions.canUpdateEquipment}
-          catalogs={state.equipmentCatalogs}
-          equipment={state.equipment}
-          filters={state.equipmentFilters}
-          headquarters={state.headquarters}
-          lifeSheet={state.lifeSheet}
+      <Suspense
+        fallback={
+          <div className="flex flex-1 items-center justify-center py-16">
+            <AppLoader label="Cargando vista..." />
+          </div>
+        }
+      >
+        {state.activeView === 'inventory' && (
+          <InventoryPage
+            canAssignEquipment={permissions.canAssignEquipment}
+            canCreateEquipment={permissions.canCreateEquipment}
+            canCreateFailureReports={permissions.canCreateFailureReports}
+            canCreateMaintenance={permissions.canCreateMaintenance}
+            canDeleteEquipment={permissions.canDeleteEquipment}
+            canManageEquipmentAttachments={permissions.canManageEquipmentAttachments}
+            canManageFailureReports={permissions.canManageFailureReports}
+            canReturnEquipment={permissions.canReturnEquipment}
+            canUpdateEquipment={permissions.canUpdateEquipment}
+            catalogs={state.equipmentCatalogs}
+            equipment={state.equipment}
+            filters={state.equipmentFilters}
+            lifeSheet={state.lifeSheet}
           lifeSheetStatus={state.lifeSheetStatus}
           pagination={state.equipmentMeta}
           selectedEquipmentId={state.selectedEquipmentId}
@@ -79,7 +132,16 @@ export function AppView({
           onCreateEquipment={actions.openCreateEquipment}
           onCreateFailure={actions.createFailure}
           onCreateMaintenanceRecord={actions.createMaintenanceRecord}
-          onDeleteAttachment={actions.deleteAttachment}
+          onDeleteAttachment={(attachmentId) =>
+            requestConfirmation({
+              confirmLabel: 'Retirar adjunto',
+              message: 'El adjunto se eliminará de la hoja de vida del equipo.',
+              onConfirm: () => {
+                void actions.deleteAttachment(attachmentId)
+              },
+              title: 'Confirmar retiro',
+            })
+          }
           onDeleteEquipment={(equipmentId) =>
             requestConfirmation({
               confirmLabel: 'Retirar equipo',
@@ -114,7 +176,6 @@ export function AppView({
           canRequest={permissions.canViewEquipmentLoans}
           canReturn={permissions.canReturnEquipment}
           catalogs={state.equipmentCatalogs}
-          equipment={state.equipment}
           loans={state.equipmentLoans}
           requestableEquipment={state.requestableEquipment}
           status={state.equipmentLoansStatus}
@@ -245,6 +306,8 @@ export function AppView({
         <SystemLogsPage requestConfirmation={requestConfirmation} />
       )}
 
+      {state.activeView === 'auditLogs' && permissions.canViewAuditLogs && <AuditLogsPage />}
+
       {state.activeView === 'users' && permissions.canManageUsers && (
         <UserManagementPage
           currentUserId={user?.id ?? null}
@@ -310,7 +373,8 @@ export function AppView({
         />
       )}
 
-      {state.activeView === 'info' && <InfoPage />}
+        {state.activeView === 'info' && <InfoPage />}
+      </Suspense>
     </div>
   )
 }

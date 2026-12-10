@@ -89,7 +89,7 @@ export function EquipmentTableToolbar({
           type="button"
           onClick={onExportEquipment}
         >
-          {isExporting ? 'Exportando...' : 'Exportar Excel'}
+          {isExporting ? 'Exportando...' : 'Exportar CSV'}
         </button>
         {canCreate && (
           <button

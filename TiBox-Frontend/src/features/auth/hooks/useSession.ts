@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { getCurrentUser, login, logout } from '@/features/auth/services/authService'
+import { setUnauthorizedHandler } from '@/shared/services/api'
 import type { User } from '@/features/users/types'
 import type { AuthState } from '@/shared/types/ui'
 
@@ -7,6 +8,16 @@ export function useSession() {
   const [status, setStatus] = useState<AuthState>('checking')
   const [user, setUser] = useState<User | null>(null)
   const [loginError, setLoginError] = useState<string | null>(null)
+
+  useEffect(() => {
+    setUnauthorizedHandler(() => {
+      setUser(null)
+      setLoginError('Tu sesión expiró. Inicia sesión de nuevo.')
+      setStatus('guest')
+    })
+
+    return () => setUnauthorizedHandler(null)
+  }, [])
 
   useEffect(() => {
     getCurrentUser()

@@ -6,7 +6,7 @@ import { formatBytes } from './lifeSheetFormatters'
 type LifeSheetAttachmentsProps = {
   attachments: EquipmentAttachment[]
   equipmentId: string
-  onDeleteAttachment?: (attachmentId: string) => Promise<void>
+  onDeleteAttachment?: (attachmentId: string) => void | Promise<void>
 }
 
 export function LifeSheetAttachments({
@@ -43,13 +43,7 @@ export function LifeSheetAttachments({
                     <button
                       className="rounded-md border border-red-800 px-2.5 py-1 text-xs font-medium text-red-200 transition hover:border-red-500 hover:text-white"
                       type="button"
-                      onClick={() => {
-                        const shouldDelete = window.confirm('Retirar este adjunto?')
-
-                        if (shouldDelete) {
-                          onDeleteAttachment(attachment.id)
-                        }
-                      }}
+                      onClick={() => onDeleteAttachment(attachment.id)}
                     >
                       Retirar
                     </button>

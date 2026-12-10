@@ -23,7 +23,7 @@ import { useLoansState } from '@/features/loans/hooks/useLoansState'
 import { useRealtimeEquipmentLoans } from '@/features/loans/hooks/useRealtimeEquipmentLoans'
 import { useMaintenanceState } from '@/features/maintenance/hooks/useMaintenanceState'
 import { useAlertsState } from '@/features/alerts/hooks/useAlertsState'
-import { useChatState } from '@/features/chat'
+import { useChatState } from '@/features/chat/hooks/useChatState'
 import { useSettingsState } from '@/features/settings/hooks/useSettingsState'
 import { useWorkspaceNavigation } from './useWorkspaceNavigation'
 import { createSettingsActions } from '@/features/settings/actions/createSettingsActions'
@@ -100,6 +100,8 @@ export function useWorkspaceController({
 
   const refreshers = createWorkspaceRefreshers({
     canViewAlerts: permissions.canViewAlerts,
+    canViewHeadquarters: permissions.canViewHeadquarters,
+    canViewLocations: permissions.canViewLocations,
     canViewMaintenance: permissions.canViewMaintenance,
     equipmentFilters,
     selectedEquipmentId,

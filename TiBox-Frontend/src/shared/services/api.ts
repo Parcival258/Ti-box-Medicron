@@ -40,6 +40,11 @@ function resolveServiceUrl(
 
 const apiUrl = resolveServiceUrl(import.meta.env.VITE_API_URL ?? localApiUrl)
 let csrfToken: string | null = null
+let unauthorizedHandler: (() => void) | null = null
+
+export function setUnauthorizedHandler(handler: (() => void) | null) {
+  unauthorizedHandler = handler
+}
 
 export class ApiError extends Error {
   status: number
@@ -70,7 +75,16 @@ function getXsrfToken() {
     .split('; ')
     .find((entry) => entry.startsWith('XSRF-TOKEN='))
 
-  return cookie?.slice('XSRF-TOKEN='.length) ?? null
+  const rawToken = cookie?.slice('XSRF-TOKEN='.length)
+  if (!rawToken) {
+    return null
+  }
+
+  try {
+    return decodeURIComponent(rawToken)
+  } catch {
+    return rawToken
+  }
 }
 
 function csrfHeaders(): Record<string, string> {
@@ -113,13 +127,41 @@ async function refreshCsrfToken() {
   csrfToken = body.csrfToken
 }
 
+async function requestWithRecovery(
+  path: string,
+  createInit: () => RequestInit,
+  canRetryCsrf: boolean,
+  isRetry = false,
+): Promise<Response> {
+  const response = await fetch(buildUrl(path), createInit())
+
+  if (canRetryCsrf && response.status === 419 && !isRetry && path !== '/api/v1/auth/csrf') {
+    await refreshCsrfToken()
+    return requestWithRecovery(path, createInit, canRetryCsrf, true)
+  }
+
+  if (
+    response.status === 401 &&
+    !path.startsWith('/api/v1/auth/login') &&
+    path !== '/api/v1/me'
+  ) {
+    unauthorizedHandler?.()
+  }
+
+  return response
+}
+
 async function getJson<T>(path: string): Promise<T> {
-  const response = await fetch(buildUrl(path), {
-    credentials: 'include',
-    headers: {
-      Accept: 'application/json',
-    },
-  })
+  const response = await requestWithRecovery(
+    path,
+    () => ({
+      credentials: 'include',
+      headers: {
+        Accept: 'application/json',
+      },
+    }),
+    false,
+  )
 
   if (!response.ok) {
     throw await apiError(response)
@@ -129,12 +171,16 @@ async function getJson<T>(path: string): Promise<T> {
 }
 
 async function postJson<T>(path: string, body?: unknown): Promise<T> {
-  const response = await fetch(buildUrl(path), {
-    method: 'POST',
-    credentials: 'include',
-    headers: jsonHeaders(),
-    body: body ? JSON.stringify(body) : undefined,
-  })
+  const response = await requestWithRecovery(
+    path,
+    () => ({
+      method: 'POST',
+      credentials: 'include',
+      headers: jsonHeaders(),
+      body: body ? JSON.stringify(body) : undefined,
+    }),
+    true,
+  )
 
   if (!response.ok) {
     throw await apiError(response)
@@ -144,12 +190,16 @@ async function postJson<T>(path: string, body?: unknown): Promise<T> {
 }
 
 async function patchJson<T>(path: string, body?: unknown): Promise<T> {
-  const response = await fetch(buildUrl(path), {
-    method: 'PATCH',
-    credentials: 'include',
-    headers: jsonHeaders(),
-    body: body ? JSON.stringify(body) : undefined,
-  })
+  const response = await requestWithRecovery(
+    path,
+    () => ({
+      method: 'PATCH',
+      credentials: 'include',
+      headers: jsonHeaders(),
+      body: body ? JSON.stringify(body) : undefined,
+    }),
+    true,
+  )
 
   if (!response.ok) {
     throw await apiError(response)
@@ -159,11 +209,15 @@ async function patchJson<T>(path: string, body?: unknown): Promise<T> {
 }
 
 async function deleteJson(path: string): Promise<void> {
-  const response = await fetch(buildUrl(path), {
-    method: 'DELETE',
-    credentials: 'include',
-    headers: mutationHeaders(),
-  })
+  const response = await requestWithRecovery(
+    path,
+    () => ({
+      method: 'DELETE',
+      credentials: 'include',
+      headers: mutationHeaders(),
+    }),
+    true,
+  )
 
   if (!response.ok) {
     throw await apiError(response)
@@ -171,12 +225,16 @@ async function deleteJson(path: string): Promise<void> {
 }
 
 async function postForm<T>(path: string, body: FormData): Promise<T> {
-  const response = await fetch(buildUrl(path), {
-    method: 'POST',
-    credentials: 'include',
-    headers: mutationHeaders(),
-    body,
-  })
+  const response = await requestWithRecovery(
+    path,
+    () => ({
+      method: 'POST',
+      credentials: 'include',
+      headers: mutationHeaders(),
+      body,
+    }),
+    true,
+  )
 
   if (!response.ok) {
     throw await apiError(response)

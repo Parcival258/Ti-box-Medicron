@@ -1,9 +1,10 @@
 import type { MouseEvent } from 'react'
 import type { Equipment } from '../types/equipmentCore'
 import {
+  ContextActionButton,
   type ContextMenuState,
 } from '@/shared/ui/contextActionMenu/ContextActionMenu'
-import { equipmentStatusLabel } from '@/shared/utils/enumLabels'
+import { EquipmentStatusBadge } from '@/shared/ui/StatusBadge'
 
 type EquipmentGridProps = {
   canDelete: boolean
@@ -57,27 +58,31 @@ export function EquipmentGrid({
         ))}
       </div>
       <div className="hidden overflow-x-auto md:block">
-      <table className="w-full min-w-[980px] table-fixed text-left text-sm">
+      <table className="w-full min-w-[1020px] table-fixed text-left text-sm">
         <colgroup>
           <col className="w-[9%]" />
           <col className="w-[9%]" />
           <col className="w-[12%]" />
-          <col className="w-[13%]" />
-          <col className="w-[13%]" />
+          <col className="w-[12%]" />
+          <col className="w-[12%]" />
           <col className="w-[11%]" />
-          <col className="w-[18%]" />
-          <col className="w-[15%]" />
+          <col className="w-[16%]" />
+          <col className="w-[14%]" />
+          <col className="w-[5%]" />
         </colgroup>
         <thead className="bg-slate-950 text-slate-400">
           <tr>
-            <th className="px-4 py-3 font-medium">Codigo</th>
+            <th className="px-4 py-3 font-medium">Código</th>
             <th className="px-4 py-3 font-medium">Serial</th>
             <th className="px-4 py-3 font-medium">Equipo</th>
             <th className="px-4 py-3 font-medium">Red</th>
             <th className="px-4 py-3 font-medium">Hardware</th>
             <th className="px-4 py-3 font-medium">Estado</th>
-            <th className="px-4 py-3 font-medium">Ubicacion</th>
+            <th className="px-4 py-3 font-medium">Ubicación</th>
             <th className="px-4 py-3 font-medium">Responsable</th>
+            <th className="px-3 py-3 text-right font-medium">
+              <span className="sr-only">Acciones</span>
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -129,7 +134,7 @@ function EquipmentCard({
   const location =
     [equipment.headquarter?.name, equipment.location?.floor, equipment.location?.area, equipment.location?.office]
       .filter(Boolean)
-      .join(' / ') || 'Sin ubicacion'
+      .join(' / ') || 'Sin ubicación'
   const responsible =
     [equipment.currentResponsible?.name, equipment.secondaryResponsible?.name]
       .filter(Boolean)
@@ -149,9 +154,7 @@ function EquipmentCard({
           <p className="break-words text-sm font-semibold text-white">{equipment.internalCode}</p>
           <p className="mt-1 break-words text-sm text-slate-300">{equipmentName}</p>
         </div>
-        <span className="shrink-0 rounded-md border border-slate-700 px-2 py-1 text-xs text-slate-300">
-          {equipmentStatusLabel(equipment.status)}
-        </span>
+        <EquipmentStatusBadge status={equipment.status} />
       </div>
 
       <dl className="mt-3 grid gap-2 text-xs">
@@ -165,7 +168,7 @@ function EquipmentCard({
               .join(' / ') || 'Sin hardware'
           }
         />
-        <EquipmentCardField label="Ubicacion" value={location} />
+        <EquipmentCardField label="Ubicación" value={location} />
         <EquipmentCardField label="Responsable" value={responsible} />
       </dl>
 
@@ -255,12 +258,11 @@ function EquipmentGridRow({
 }) {
   const isRetired = equipment.status === 'retired'
 
-  function openContextMenu(event: MouseEvent<HTMLTableRowElement>) {
-    event.preventDefault()
+  function openMenuAt(position: { x: number; y: number }) {
     onSelectEquipment(equipment.id)
     onSetContextMenu({
-      x: event.clientX,
-      y: event.clientY,
+      x: position.x,
+      y: position.y,
       actions: [
         {
           icon: 'eye',
@@ -302,6 +304,11 @@ function EquipmentGridRow({
     })
   }
 
+  function openContextMenu(event: MouseEvent<HTMLTableRowElement>) {
+    event.preventDefault()
+    openMenuAt({ x: event.clientX, y: event.clientY })
+  }
+
   return (
     <tr
       tabIndex={0}
@@ -311,6 +318,12 @@ function EquipmentGridRow({
           : 'app-click-row border-t border-slate-800'
       }
       onClick={() => onSelectEquipment(equipment.id)}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault()
+          onSelectEquipment(equipment.id)
+        }
+      }}
       onContextMenu={openContextMenu}
     >
       <td className="break-words px-4 py-3 text-white">{equipment.internalCode}</td>
@@ -331,17 +344,22 @@ function EquipmentGridRow({
         </div>
       </td>
       <td className="break-words px-4 py-3 text-slate-300">
-        {equipmentStatusLabel(equipment.status)}
+        <EquipmentStatusBadge status={equipment.status} />
       </td>
       <td className="break-words px-4 py-3 text-slate-300">
         {[equipment.headquarter?.name, equipment.location?.floor, equipment.location?.area, equipment.location?.office]
           .filter(Boolean)
-          .join(' / ') || 'Sin ubicacion'}
+          .join(' / ') || 'Sin ubicación'}
       </td>
       <td className="break-words px-4 py-3 text-slate-300">
         {[equipment.currentResponsible?.name, equipment.secondaryResponsible?.name]
           .filter(Boolean)
           .join(' / ') || 'Sin asignar'}
+      </td>
+      <td className="px-3 py-3 text-right">
+        <div className="flex justify-end">
+          <ContextActionButton label="Acciones del equipo" onOpen={openMenuAt} />
+        </div>
       </td>
     </tr>
   )

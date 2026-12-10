@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import {
+  ContextActionButton,
   ContextActionMenu,
+  type ContextMenuAction,
   type ContextMenuState,
 } from '@/shared/ui/contextActionMenu/ContextActionMenu'
 import type { Alert } from '../types'
@@ -50,7 +52,7 @@ export function AlertCenter({
         <div>
           <h2 className="text-base font-medium text-white">Alertas y seguimiento</h2>
           <p className="mt-1 text-sm text-slate-400">
-            {openAlerts.length} abiertas / {criticalAlerts.length} criticas
+            {openAlerts.length} abiertas / {criticalAlerts.length} críticas
           </p>
         </div>
         {canManage && (
@@ -79,99 +81,108 @@ export function AlertCenter({
         </div>
       ) : (
         <div className="divide-y divide-slate-800">
-            {visibleAlerts.map((alert) => (
-              <article
-                key={alert.id}
-                className="app-context-row grid cursor-pointer gap-4 px-4 py-4 transition hover:bg-slate-800/40 focus:bg-slate-800/40 focus:outline-none lg:grid-cols-[1fr_220px]"
-                tabIndex={0}
-                onClick={() => onOpenTarget(alert)}
-                onContextMenu={(event) => {
-                  event.preventDefault()
-                  const actions = [
-                    ...(isFailureAlert(alert) && alert.status !== 'resolved' && alert.assignedTo !== currentUserId
-                      ? [
-                          {
-                            icon: 'userPlus' as const,
-                            label: 'Tomar falla',
-                            onSelect: () => onSelfAssign(alert.id),
-                          },
-                        ]
-                      : []),
-                    ...(canManage
-                      ? [
-                          {
-                            disabled: alert.status !== 'open',
-                            icon: 'eye' as const,
-                            label: 'Reconocer',
-                            onSelect: () => onAcknowledge(alert.id),
-                          },
-                          {
-                            disabled: alert.status === 'resolved',
-                            icon: 'check' as const,
-                            label: 'Resolver',
-                            onSelect: () => onResolve(alert.id),
-                            tone: 'success' as const,
-                          },
-                          ...(alert.status === 'resolved'
-                            ? [
-                                {
-                                  icon: 'trash' as const,
-                                  label: 'Quitar de la lista',
-                                  onSelect: () => onDismiss(alert.id),
-                                  separatorBefore: true,
-                                  tone: 'muted' as const,
-                                },
-                              ]
-                            : []),
-                        ]
-                      : []),
-                  ]
+            {visibleAlerts.map((alert) => {
+              const actions: ContextMenuAction[] = [
+                ...(isFailureAlert(alert) && alert.status !== 'resolved' && alert.assignedTo !== currentUserId
+                  ? [
+                      {
+                        icon: 'userPlus' as const,
+                        label: 'Tomar falla',
+                        onSelect: () => onSelfAssign(alert.id),
+                      },
+                    ]
+                  : []),
+                ...(canManage
+                  ? [
+                      {
+                        disabled: alert.status !== 'open',
+                        icon: 'eye' as const,
+                        label: 'Reconocer',
+                        onSelect: () => onAcknowledge(alert.id),
+                      },
+                      {
+                        disabled: alert.status === 'resolved',
+                        icon: 'check' as const,
+                        label: 'Resolver',
+                        onSelect: () => onResolve(alert.id),
+                        tone: 'success' as const,
+                      },
+                      ...(alert.status === 'resolved'
+                        ? [
+                            {
+                              icon: 'trash' as const,
+                              label: 'Quitar de la lista',
+                              onSelect: () => onDismiss(alert.id),
+                              separatorBefore: true,
+                              tone: 'muted' as const,
+                            },
+                          ]
+                        : []),
+                    ]
+                  : []),
+              ]
 
-                  if (actions.length === 0) {
-                    return
-                  }
-
-                  setContextMenu({
-                    x: event.clientX,
-                    y: event.clientY,
-                    actions,
-                  })
-                }}
-                onKeyDown={(event) => {
-                  if (event.key === 'Enter' || event.key === ' ') {
+              return (
+                <article
+                  key={alert.id}
+                  className="app-context-row grid cursor-pointer gap-4 px-4 py-4 transition hover:bg-slate-800/40 focus:bg-slate-800/40 focus:outline-none lg:grid-cols-[1fr_240px]"
+                  tabIndex={0}
+                  onClick={() => onOpenTarget(alert)}
+                  onContextMenu={(event) => {
                     event.preventDefault()
-                    onOpenTarget(alert)
-                  }
-                }}
-              >
-              <div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <SeverityBadge severity={alert.severity} label={alert.severityLabel} />
-                  <span className="rounded-md border border-slate-700 px-2 py-1 text-xs text-slate-300">
-                    {alert.statusLabel}
-                  </span>
-                  <span className="text-xs text-slate-500">{formatDate(alert.dueAt ?? alert.triggeredAt)}</span>
+
+                    if (actions.length === 0) {
+                      return
+                    }
+
+                    setContextMenu({
+                      x: event.clientX,
+                      y: event.clientY,
+                      actions,
+                    })
+                  }}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter' || event.key === ' ') {
+                      event.preventDefault()
+                      onOpenTarget(alert)
+                    }
+                  }}
+                >
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <SeverityBadge severity={alert.severity} label={alert.severityLabel} />
+                    <span className="rounded-md border border-slate-700 px-2 py-1 text-xs text-slate-300">
+                      {alert.statusLabel}
+                    </span>
+                    <span className="text-xs text-slate-500">{formatDate(alert.dueAt ?? alert.triggeredAt)}</span>
+                  </div>
+                  <h3 className="mt-3 text-base font-semibold text-white">{alert.title}</h3>
+                  <p className="mt-1 text-sm text-slate-400">{alert.message}</p>
+                  <p className="mt-2 text-xs text-slate-500">
+                    {[alert.equipment?.internalCode, alert.assignee?.name ?? 'Sin asignar']
+                      .filter(Boolean)
+                      .join(' / ')}
+                  </p>
                 </div>
-                <h3 className="mt-3 text-base font-semibold text-white">{alert.title}</h3>
-                <p className="mt-1 text-sm text-slate-400">{alert.message}</p>
-                <p className="mt-2 text-xs text-slate-500">
-                  {[alert.equipment?.internalCode, alert.assignee?.name ?? 'Sin asignar']
-                    .filter(Boolean)
-                    .join(' / ')}
-                </p>
-              </div>
-              <div className="flex flex-wrap items-start gap-2 lg:justify-end">
-                {canManage && isFailureAlert(alert) && alert.status !== 'resolved' && (
-                  <AssignSelect
-                    alertId={alert.id}
-                    currentValue={alert.assignedTo ?? ''}
-                    technicians={technicians}
-                    onAssign={onAssign}
-                  />
-                )}
-              </div>
-              </article>
-            ))}
+                <div className="flex flex-wrap items-start justify-end gap-2">
+                  {canManage && isFailureAlert(alert) && alert.status !== 'resolved' && (
+                    <AssignSelect
+                      alertId={alert.id}
+                      currentValue={alert.assignedTo ?? ''}
+                      technicians={technicians}
+                      onAssign={onAssign}
+                    />
+                  )}
+                  {actions.length > 0 && (
+                    <ContextActionButton
+                      label={`Acciones para ${alert.title}`}
+                      onOpen={(position) => setContextMenu({ x: position.x, y: position.y, actions })}
+                    />
+                  )}
+                </div>
+                </article>
+              )
+            })}
             <ContextActionMenu menu={contextMenu} onClose={() => setContextMenu(null)} />
           </div>
       )}

@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { useEscapeKey } from '../hooks/useEscapeKey'
 import type { NotificationItem } from '../hooks/useNotificationInbox'
 import { formatDateTime } from '@/shared/utils/dateFormat'
 
@@ -18,19 +19,33 @@ export function NotificationBell({
   unreadCount,
 }: NotificationBellProps) {
   const [isOpen, setIsOpen] = useState(false)
+  const containerRef = useRef<HTMLDivElement>(null)
+
+  useEscapeKey(isOpen, () => setIsOpen(false))
+
+  useEffect(() => {
+    if (!isOpen) {
+      return undefined
+    }
+
+    function handlePointerDown(event: PointerEvent) {
+      if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
+        setIsOpen(false)
+      }
+    }
+
+    window.addEventListener('pointerdown', handlePointerDown)
+    return () => window.removeEventListener('pointerdown', handlePointerDown)
+  }, [isOpen])
 
   function toggleOpen() {
-    const nextIsOpen = !isOpen
-    setIsOpen(nextIsOpen)
-
-    if (nextIsOpen && unreadCount > 0) {
-      onMarkAllRead()
-    }
+    setIsOpen((current) => !current)
   }
 
   return (
-    <div className="relative">
+    <div ref={containerRef} className="relative">
       <button
+        aria-expanded={isOpen}
         aria-label="Notificaciones"
         className="relative grid h-9 w-9 place-items-center rounded-md border border-slate-700 text-slate-300 transition hover:border-cyan-500 hover:text-white"
         title="Notificaciones"
@@ -49,15 +64,26 @@ export function NotificationBell({
         <section className="absolute right-0 z-30 mt-2 w-80 max-w-[calc(100vw-2rem)] rounded-lg border border-slate-700 bg-slate-950 shadow-2xl">
           <div className="flex items-center justify-between gap-3 border-b border-slate-800 px-3 py-3">
             <h2 className="text-sm font-semibold text-white">Notificaciones</h2>
-            {notifications.length > 0 && (
-              <button
-                className="text-xs font-medium text-slate-400 transition hover:text-white"
-                type="button"
-                onClick={onClear}
-              >
-                Limpiar
-              </button>
-            )}
+            <div className="flex items-center gap-3">
+              {unreadCount > 0 && (
+                <button
+                  className="text-xs font-medium text-cyan-300 transition hover:text-white"
+                  type="button"
+                  onClick={onMarkAllRead}
+                >
+                  Marcar leídas
+                </button>
+              )}
+              {notifications.length > 0 && (
+                <button
+                  className="text-xs font-medium text-slate-400 transition hover:text-white"
+                  type="button"
+                  onClick={onClear}
+                >
+                  Limpiar
+                </button>
+              )}
+            </div>
           </div>
 
           {notifications.length === 0 ? (
@@ -76,6 +102,9 @@ export function NotificationBell({
                     disabled={!notification.action || !onOpenNotification}
                     type="button"
                     onClick={() => {
+                      if (!notification.readAt) {
+                        onMarkAllRead()
+                      }
                       setIsOpen(false)
                       onOpenNotification?.(notification)
                     }}

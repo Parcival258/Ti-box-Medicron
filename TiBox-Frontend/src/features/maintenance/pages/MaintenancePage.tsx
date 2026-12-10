@@ -149,23 +149,10 @@ export function MaintenancePage({
     inboxRecords.find((record) => record.id === selectedRecordId) ?? inboxRecords[0] ?? null
 
   useEffect(() => {
-    if (!selectedRecord && selectedRecordId) {
-      setSelectedRecordId(null)
-    }
-
-    if (selectedRecord && selectedRecord.id !== selectedRecordId) {
-      setSelectedRecordId(selectedRecord.id)
-    }
-  }, [selectedRecord, selectedRecordId])
-
-  useEffect(() => {
     if (!selectedRecord) {
-      setAttachments([])
-      setHistory([])
       return
     }
 
-    setActiveStage(selectedRecord.currentStage ?? 'reception')
     getMaintenanceAttachments(selectedRecord.id).then(setAttachments).catch(() => setAttachments([]))
     getMaintenanceHistory(selectedRecord.id).then(setHistory).catch(() => setHistory([]))
   }, [selectedRecord])
@@ -228,7 +215,11 @@ export function MaintenancePage({
               setActiveType(maintenanceType)
               onChangeFilters(cleanMaintenanceFilters({ ...filters, maintenanceType }))
             }}
-            onSelect={setSelectedRecordId}
+            onSelect={(recordId) => {
+              setSelectedRecordId(recordId)
+              const target = inboxRecords.find((record) => record.id === recordId)
+              setActiveStage(target?.currentStage ?? 'reception')
+            }}
           />
 
           <div className="min-w-0 rounded-lg border border-slate-800 bg-slate-900">

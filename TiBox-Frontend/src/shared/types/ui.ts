@@ -5,6 +5,7 @@ export type ActiveView =
   | 'headquarters'
   | 'settings'
   | 'systemLogs'
+  | 'auditLogs'
   | 'users'
   | 'cases'
   | 'alerts'

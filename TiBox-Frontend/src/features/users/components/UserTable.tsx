@@ -1,4 +1,5 @@
 import type { MouseEvent } from 'react'
+import { ContextActionButton } from '@/shared/ui/contextActionMenu/ContextActionMenu'
 import { AppLoader } from '@/shared/ui/Loaders'
 import type { User } from '../types'
 
@@ -6,7 +7,7 @@ type UserTableProps = {
   filteredUsers: User[]
   status: 'loading' | 'ready' | 'error'
   totalUsers: number
-  onOpenContextMenu: (user: User, event: MouseEvent<HTMLElement>) => void
+  onOpenContextMenu: (user: User, position: { x: number; y: number }) => void
 }
 
 export function UserTable({
@@ -26,7 +27,7 @@ export function UserTable({
   if (status === 'error') {
     return (
       <div className="px-4 py-12 text-center text-sm text-red-200">
-        No fue posible cargar la gestion de usuarios.
+        No fue posible cargar la gestión de usuarios.
       </div>
     )
   }
@@ -39,7 +40,7 @@ export function UserTable({
       <div className="grid gap-3 p-3 md:hidden">
         {filteredUsers.length === 0 ? (
           <div className="px-4 py-12 text-center text-sm text-slate-400">
-            No hay usuarios que coincidan con la busqueda.
+            No hay usuarios que coincidan con la búsqueda.
           </div>
         ) : (
           filteredUsers.map((user) => (
@@ -57,14 +58,17 @@ export function UserTable({
               <dl className="mt-3 grid gap-2 text-xs">
                 <UserCardField label="Rol" value={user.role?.name ?? 'Sin rol'} />
                 <UserCardField
-                  label="Area"
+                  label="Área"
                   value={[user.department, user.jobTitle].filter(Boolean).join(' / ') || 'Sin dato'}
                 />
               </dl>
               <button
                 className="mt-3 rounded-md border border-cyan-700 px-3 py-1.5 text-sm font-medium text-cyan-100 transition hover:border-cyan-400"
                 type="button"
-                onClick={(event) => onOpenContextMenu(user, event)}
+                onClick={(event) => {
+                  const rect = event.currentTarget.getBoundingClientRect()
+                  onOpenContextMenu(user, { x: rect.left, y: rect.bottom + 6 })
+                }}
               >
                 Acciones
               </button>
@@ -79,15 +83,18 @@ export function UserTable({
             <th className="px-4 py-3 font-medium">Nombre</th>
             <th className="px-4 py-3 font-medium">Correo</th>
             <th className="px-4 py-3 font-medium">Rol</th>
-            <th className="px-4 py-3 font-medium">Area</th>
+            <th className="px-4 py-3 font-medium">Área</th>
             <th className="px-4 py-3 font-medium">Estado</th>
+            <th className="px-3 py-3 text-right font-medium">
+              <span className="sr-only">Acciones</span>
+            </th>
           </tr>
         </thead>
         <tbody>
           {filteredUsers.length === 0 ? (
             <tr>
-              <td className="px-4 py-12 text-center text-slate-400" colSpan={5}>
-                No hay usuarios que coincidan con la busqueda.
+              <td className="px-4 py-12 text-center text-slate-400" colSpan={6}>
+                No hay usuarios que coincidan con la búsqueda.
               </td>
             </tr>
           ) : (
@@ -96,7 +103,10 @@ export function UserTable({
                 className="app-context-row border-t border-slate-800"
                 key={user.id}
                 tabIndex={0}
-                onContextMenu={(event) => onOpenContextMenu(user, event)}
+                onContextMenu={(event: MouseEvent<HTMLTableRowElement>) => {
+                  event.preventDefault()
+                  onOpenContextMenu(user, { x: event.clientX, y: event.clientY })
+                }}
               >
                 <td className="px-4 py-3 font-medium text-white">{user.name}</td>
                 <td className="px-4 py-3 text-slate-300">{user.email}</td>
@@ -106,6 +116,14 @@ export function UserTable({
                 </td>
                 <td className="px-4 py-3">
                   <UserStatusPill isActive={user.isActive ?? true} />
+                </td>
+                <td className="px-3 py-3 text-right">
+                  <div className="flex justify-end">
+                    <ContextActionButton
+                      label={`Acciones para ${user.name}`}
+                      onOpen={(position) => onOpenContextMenu(user, position)}
+                    />
+                  </div>
                 </td>
               </tr>
             ))

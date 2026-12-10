@@ -31,7 +31,7 @@ export function EquipmentTableFilters({
         <span className="text-slate-500">Buscar</span>
         <input
           className="mt-1 w-full rounded-md border border-slate-700 bg-slate-950 px-3 py-2 text-slate-200 outline-none transition focus:border-cyan-500"
-          placeholder="Codigo, serial, IP, MAC..."
+          placeholder="Código, serial, IP, MAC..."
           value={search}
           onChange={(event) => onChangeSearch(event.target.value)}
         />
@@ -66,13 +66,14 @@ export function EquipmentTableFilters({
         }))}
       />
       <FilterSelect
-        label="Por pagina"
+        label="Por página"
         value={String(filters.perPage ?? 10)}
         onChange={(value) => onChangeFilters({ page: 1, perPage: Number(value) })}
         options={[
           { label: '10', value: '10' },
-          { label: '20', value: '20' },
+          { label: '25', value: '25' },
           { label: '50', value: '50' },
+          { label: '100', value: '100' },
         ]}
         withEmptyOption={false}
       />

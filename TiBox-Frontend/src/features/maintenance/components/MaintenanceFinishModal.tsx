@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useId, useState, type FormEvent } from 'react'
 import { useEscapeKey } from '@/shared/hooks/useEscapeKey'
 import { formatDate } from '@/shared/utils/dateFormat'
 import type { FinishMaintenanceSchedulePayload, MaintenanceSchedule } from '../types'
@@ -21,6 +21,7 @@ export function MaintenanceFinishModal({
   onSubmit,
   schedule,
 }: MaintenanceFinishModalProps) {
+  const titleId = useId()
   const [form, setForm] = useState<FinishMaintenanceFormState>(createFinishMaintenanceForm)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [hasError, setHasError] = useState(false)
@@ -56,7 +57,17 @@ export function MaintenanceFinishModal({
   }
 
   return (
-    <div className="fixed inset-0 z-40 flex items-center justify-center bg-slate-950/80 px-4 py-6">
+    <div
+      className="fixed inset-0 z-40 flex items-center justify-center bg-slate-950/80 px-4 py-6"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={titleId}
+      onClick={(event) => {
+        if (event.target === event.currentTarget) {
+          onClose()
+        }
+      }}
+    >
       <form
         className="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-lg border border-slate-700 bg-slate-900 p-5 shadow-2xl"
         onSubmit={handleSubmit}
@@ -64,9 +75,9 @@ export function MaintenanceFinishModal({
         <div className="flex items-start justify-between gap-4">
           <div>
             <p className="text-xs uppercase tracking-wide text-cyan-300">Finalizar mantenimiento</p>
-            <h3 className="mt-1 text-lg font-semibold text-white">{scheduleEquipmentName(schedule)}</h3>
+            <h3 className="mt-1 text-lg font-semibold text-white" id={titleId}>{scheduleEquipmentName(schedule)}</h3>
             <p className="mt-1 text-sm text-slate-400">
-              {schedule.assignedTechnician?.name ?? 'Sin tecnico asignado'} / {formatDate(schedule.scheduledFor)}
+              {schedule.assignedTechnician?.name ?? 'Sin técnico asignado'} / {formatDate(schedule.scheduledFor)}
             </p>
           </div>
           <button
@@ -100,13 +111,13 @@ export function MaintenanceFinishModal({
         </div>
         <div className="mt-4 grid gap-4">
           <MaintenanceTextarea
-            label="Descripcion"
+            label="Descripción"
             minHeightClassName="min-h-24"
             value={form.description}
             onChange={(value) => setField('description', value)}
           />
           <MaintenanceTextarea
-            label="Diagnostico"
+            label="Diagnóstico"
             minHeightClassName="min-h-24"
             value={form.diagnosis}
             onChange={(value) => setField('diagnosis', value)}
@@ -124,7 +135,7 @@ export function MaintenanceFinishModal({
             onChange={(value) => setField('partsReplaced', value)}
           />
           <MaintenanceInput
-            label="Proximo mantenimiento"
+            label="Próximo mantenimiento"
             type="date"
             value={form.nextMaintenanceAt}
             onChange={(value) => setField('nextMaintenanceAt', value)}

@@ -1,5 +1,5 @@
-import { EquipmentFormModal } from '@/features/inventory'
-import { MaintenanceScheduleFormModal } from '@/features/maintenance'
+import { EquipmentFormModal } from '@/features/inventory/components/EquipmentFormModal'
+import { MaintenanceScheduleFormModal } from '@/features/maintenance/components/MaintenanceScheduleFormModal'
 import { ConfirmDialog } from '@/shared/ui'
 import type { useWorkspaceController } from './hooks/useWorkspaceController'
 import type { ConfirmAction } from './hooks/useConfirmAction'

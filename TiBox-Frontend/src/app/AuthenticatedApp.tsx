@@ -1,5 +1,10 @@
 import { AppNavigation } from './components/AppNavigation'
-import { DashboardHeader, MetricGrid, SuccessNotice } from '@/shared/ui'
+import {
+  DashboardHeader,
+  MetricGrid,
+  SuccessNotice,
+  type DashboardMetricKey,
+} from '@/shared/ui'
 import { useWorkspaceController } from './hooks/useWorkspaceController'
 import { useSuccessNotice } from '@/shared/hooks/useSuccessNotice'
 import { useUserPreferences } from '@/shared/hooks/useUserPreferences'
@@ -48,6 +53,46 @@ export function AuthenticatedApp({ authStatus, onLogout, user }: AuthenticatedAp
     }
   }
 
+  function handleSelectMetric(metricKey: DashboardMetricKey) {
+    if (metricKey === 'upcomingMaintenance' || metricKey === 'overdueMaintenance') {
+      if (permissions.canViewMaintenance) {
+        actions.setActiveView('maintenance')
+      }
+      return
+    }
+
+    actions.setActiveView('inventory')
+    const baseFilters = {
+      orderBy: state.equipmentFilters.orderBy,
+      orderDirection: state.equipmentFilters.orderDirection,
+      page: 1,
+      perPage: state.equipmentFilters.perPage,
+    }
+
+    if (metricKey === 'total') {
+      actions.handleChangeEquipmentFilters(baseFilters)
+    } else if (metricKey === 'active') {
+      actions.handleChangeEquipmentFilters({ ...baseFilters, status: 'active' })
+    } else if (metricKey === 'inMaintenance') {
+      actions.handleChangeEquipmentFilters({ ...baseFilters, status: 'in_maintenance' })
+    } else if (metricKey === 'damaged') {
+      actions.handleChangeEquipmentFilters({ ...baseFilters, status: 'damaged' })
+    } else if (metricKey === 'expiringLeases') {
+      actions.handleChangeEquipmentFilters({
+        ...baseFilters,
+        ownershipType: 'leased',
+        orderBy: 'leaseUntil',
+        orderDirection: 'asc',
+      })
+    } else if (metricKey === 'expiringWarranties') {
+      actions.handleChangeEquipmentFilters({
+        ...baseFilters,
+        orderBy: 'warrantyUntil',
+        orderDirection: 'asc',
+      })
+    }
+  }
+
   const requestedView = viewFromPath(location.pathname)
   const canOpenRequestedView =
     requestedView !== null &&
@@ -56,7 +101,10 @@ export function AuthenticatedApp({ authStatus, onLogout, user }: AuthenticatedAp
     (requestedView !== 'headquarters' || permissions.canViewSettings) &&
     (requestedView !== 'users' || permissions.canManageUsers) &&
     (requestedView !== 'systemLogs' || permissions.canManageSystemLogs) &&
+    (requestedView !== 'auditLogs' || permissions.canViewAuditLogs) &&
     (!['alerts', 'cases'].includes(requestedView) || permissions.canViewAlerts)
+
+  const showsMetricsView = ['inventory', 'loans', 'maintenance', 'alerts', 'cases'].includes(state.activeView)
 
   if (!canOpenRequestedView) {
     return <Navigate replace to={VIEW_PATHS.inventory} />
@@ -66,11 +114,11 @@ export function AuthenticatedApp({ authStatus, onLogout, user }: AuthenticatedAp
     <main className="min-h-screen bg-slate-950 text-slate-100">
       <div className="app-shell flex min-h-screen w-full flex-col gap-3 px-3 py-2 sm:gap-6 sm:px-6 sm:py-6 lg:flex-row xl:px-8">
         <AppNavigation
-          key={location.pathname}
           alertAttentionCount={metrics.alertAttentionCount}
           canManageUsers={permissions.canManageUsers}
           canManageSystemLogs={permissions.canManageSystemLogs}
           canViewAlerts={permissions.canViewAlerts}
+          canViewAuditLogs={permissions.canViewAuditLogs}
           canViewMaintenance={permissions.canViewMaintenance}
           canViewSettings={permissions.canViewSettings}
           chatUnreadCount={workspace.chat.unreadCount}
@@ -81,16 +129,35 @@ export function AuthenticatedApp({ authStatus, onLogout, user }: AuthenticatedAp
 
         <div className="flex min-w-0 flex-1 flex-col">
           <DashboardHeader
+            activeView={state.activeView}
             notifications={notifications.items}
             notificationsEnabled={preferences.notificationsEnabled}
+            showStats={preferences.showDashboardStats}
             status={state.status}
             unreadNotifications={notifications.unreadCount}
             onClearNotifications={notifications.clear}
             onMarkNotificationsRead={notifications.markAllAsRead}
             onOpenNotification={handleOpenNotification}
+            onToggleStats={
+              showsMetricsView
+                ? () => updatePreferences({ showDashboardStats: !preferences.showDashboardStats })
+                : undefined
+            }
           />
-          {preferences.showDashboardStats && (
-            <MetricGrid dashboard={state.dashboard} size={preferences.dashboardStatsSize} />
+          {showsMetricsView && (
+            <div
+              aria-hidden={!preferences.showDashboardStats}
+              className={`stats-collapse ${preferences.showDashboardStats ? 'stats-collapse--open' : ''}`}
+              inert={!preferences.showDashboardStats}
+            >
+              <div className="stats-collapse__inner">
+                <MetricGrid
+                  dashboard={state.dashboard}
+                  size={preferences.dashboardStatsSize}
+                  onSelectMetric={handleSelectMetric}
+                />
+              </div>
+            </div>
           )}
           {successNotice && (
             <SuccessNotice
@@ -100,13 +167,15 @@ export function AuthenticatedApp({ authStatus, onLogout, user }: AuthenticatedAp
             />
           )}
 
-          <AppView
-            preferences={preferences}
-            requestConfirmation={confirmation.request}
-            updatePreferences={updatePreferences}
-            user={user}
-            workspace={workspace}
-          />
+          <div className={showsMetricsView ? '' : 'mt-4 sm:mt-6'}>
+            <AppView
+              preferences={preferences}
+              requestConfirmation={confirmation.request}
+              updatePreferences={updatePreferences}
+              user={user}
+              workspace={workspace}
+            />
+          </div>
         </div>
 
         <AppOverlays confirmation={confirmation} workspace={workspace} />

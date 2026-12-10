@@ -33,6 +33,40 @@ type ContextActionMenuProps = {
   onClose: () => void
 }
 
+export function ContextActionButton({
+  label = 'Acciones',
+  onOpen,
+}: {
+  label?: string
+  onOpen: (position: { x: number; y: number }) => void
+}) {
+  return (
+    <button
+      aria-label={label}
+      className="grid h-8 w-8 shrink-0 place-items-center rounded-md border border-slate-700 text-slate-300 transition hover:border-cyan-500 hover:text-white"
+      title={label}
+      type="button"
+      onClick={(event) => {
+        event.stopPropagation()
+        const rect = event.currentTarget.getBoundingClientRect()
+        onOpen({ x: rect.right - 200, y: rect.bottom + 6 })
+      }}
+    >
+      <svg
+        aria-hidden="true"
+        className="h-4 w-4"
+        fill="currentColor"
+        viewBox="0 0 24 24"
+        xmlns="http://www.w3.org/2000/svg"
+      >
+        <circle cx="12" cy="5" r="2" />
+        <circle cx="12" cy="12" r="2" />
+        <circle cx="12" cy="19" r="2" />
+      </svg>
+    </button>
+  )
+}
+
 export function ContextActionMenu({ menu, onClose }: ContextActionMenuProps) {
   useEscapeKey(Boolean(menu), onClose)
 

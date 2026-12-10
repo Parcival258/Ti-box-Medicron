@@ -16,7 +16,7 @@ export function EquipmentTablePagination({
   return (
     <div className="flex flex-col gap-3 border-t border-slate-800 px-4 py-3 text-sm text-slate-400 sm:flex-row sm:items-center sm:justify-between">
       <span>
-        Pagina {currentPage} de {lastPage}
+        Página {currentPage} de {lastPage}
       </span>
       <div className="grid grid-cols-2 gap-2 sm:flex">
         <button

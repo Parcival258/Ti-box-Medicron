@@ -7,6 +7,7 @@ import './AppNavigation.css'
 type AppNavigationProps = {
   alertAttentionCount: number
   canViewAlerts: boolean
+  canViewAuditLogs: boolean
   canViewMaintenance: boolean
   canViewSettings: boolean
   canManageUsers: boolean
@@ -21,6 +22,7 @@ type SidebarState = 'expanded' | 'collapsed'
 export function AppNavigation({
   alertAttentionCount,
   canViewAlerts,
+  canViewAuditLogs,
   canViewMaintenance,
   canViewSettings,
   canManageUsers,
@@ -37,6 +39,12 @@ export function AppNavigation({
   )
   const isCollapsed = sidebarState === 'collapsed'
 
+  function closeOnMobileNavigation() {
+    if (typeof window !== 'undefined' && window.matchMedia('(max-width: 1023px)').matches) {
+      setSidebarState('collapsed')
+    }
+  }
+
   return (
     <aside className={isCollapsed ? 'app-sidebar app-sidebar--collapsed' : 'app-sidebar'}>
       <div className={isCollapsed ? 'cir-rail cir-rail--collapsed' : 'cir-rail'}>
@@ -46,9 +54,9 @@ export function AppNavigation({
           </div>
           <button
             aria-expanded={!isCollapsed}
-            aria-label={isCollapsed ? 'Abrir menu principal' : 'Cerrar menu principal'}
+            aria-label={isCollapsed ? 'Abrir menú principal' : 'Cerrar menú principal'}
             className="cir-rail__b cir-rail__b--toggle"
-            title={isCollapsed ? 'Abrir menu principal' : 'Cerrar menu principal'}
+            title={isCollapsed ? 'Abrir menú principal' : 'Cerrar menú principal'}
             type="button"
             onClick={() => setSidebarState(isCollapsed ? 'expanded' : 'collapsed')}
           >
@@ -56,19 +64,21 @@ export function AppNavigation({
           </button>
         </div>
 
-        <nav className="cir-rail__nav" aria-label="Navegacion principal">
-          <AppNavigationGroup isCollapsed={isCollapsed} title="Operacion">
+        <nav className="cir-rail__nav" aria-label="Navegación principal">
+          <AppNavigationGroup isCollapsed={isCollapsed} title="Operación">
             <AppNavigationButton
               icon="inventory"
               isCollapsed={isCollapsed}
               label="Inventario"
               to={VIEW_PATHS.inventory}
+              onNavigate={closeOnMobileNavigation}
             />
             <AppNavigationButton
               icon="loans"
               isCollapsed={isCollapsed}
-              label="Prestamos"
+              label="Préstamos"
               to={VIEW_PATHS.loans}
+              onNavigate={closeOnMobileNavigation}
             />
             {canViewMaintenance && (
               <AppNavigationButton
@@ -76,6 +86,7 @@ export function AppNavigation({
                 isCollapsed={isCollapsed}
                 label="Mantenimientos"
                 to={VIEW_PATHS.maintenance}
+                onNavigate={closeOnMobileNavigation}
               />
             )}
           </AppNavigationGroup>
@@ -88,6 +99,7 @@ export function AppNavigation({
                 isCollapsed={isCollapsed}
                 label="Mis casos"
                 to={VIEW_PATHS.cases}
+                onNavigate={closeOnMobileNavigation}
               />
               <AppNavigationButton
                 badge={alertAttentionCount}
@@ -95,27 +107,30 @@ export function AppNavigation({
                 isCollapsed={isCollapsed}
                 label="Alertas"
                 to={VIEW_PATHS.alerts}
+                onNavigate={closeOnMobileNavigation}
               />
             </AppNavigationGroup>
           )}
 
-          <AppNavigationGroup isCollapsed={isCollapsed} title="Comunicacion">
+          <AppNavigationGroup isCollapsed={isCollapsed} title="Comunicación">
             <AppNavigationButton
               badge={chatUnreadCount}
               icon="chat"
               isCollapsed={isCollapsed}
               label="Chat"
               to={VIEW_PATHS.chat}
+              onNavigate={closeOnMobileNavigation}
             />
           </AppNavigationGroup>
 
-          <AppNavigationGroup isCollapsed={isCollapsed} title="Administracion">
+          <AppNavigationGroup isCollapsed={isCollapsed} title="Administración">
             {canManageUsers && (
               <AppNavigationButton
                 icon="users"
                 isCollapsed={isCollapsed}
                 label="Usuarios"
                 to={VIEW_PATHS.users}
+                onNavigate={closeOnMobileNavigation}
               />
             )}
             {canManageSystemLogs && (
@@ -124,6 +139,16 @@ export function AppNavigation({
                 isCollapsed={isCollapsed}
                 label="Logs del sistema"
                 to={VIEW_PATHS.systemLogs}
+                onNavigate={closeOnMobileNavigation}
+              />
+            )}
+            {canViewAuditLogs && (
+              <AppNavigationButton
+                icon="audit"
+                isCollapsed={isCollapsed}
+                label="Auditoría"
+                to={VIEW_PATHS.auditLogs}
+                onNavigate={closeOnMobileNavigation}
               />
             )}
             {canViewSettings && (
@@ -132,21 +157,24 @@ export function AppNavigation({
                 isCollapsed={isCollapsed}
                 label="Sedes y Tipos"
                 to={VIEW_PATHS.headquarters}
+                onNavigate={closeOnMobileNavigation}
               />
             )}
             <AppNavigationButton
               icon="settings"
               isCollapsed={isCollapsed}
-              label="Configuracion"
+              label="Configuración"
               to={VIEW_PATHS.settings}
+              onNavigate={closeOnMobileNavigation}
             />
           </AppNavigationGroup>
           <AppNavigationGroup isCollapsed={isCollapsed} title="Sistema">
             <AppNavigationButton
               icon="info"
               isCollapsed={isCollapsed}
-              label="Info"
+              label="Información"
               to={VIEW_PATHS.info}
+              onNavigate={closeOnMobileNavigation}
             />
           </AppNavigationGroup>
         </nav>
@@ -160,12 +188,12 @@ export function AppNavigation({
           </div>
           <button
             className="cir-rail__logout"
-            title={isCollapsed ? 'Cerrar sesion' : undefined}
+            title={isCollapsed ? 'Cerrar sesión' : undefined}
             type="button"
             onClick={onLogout}
           >
             <NavigationIcon name="logout" />
-            <span className={isCollapsed ? 'sr-only' : undefined}>Cerrar sesion</span>
+            <span className={isCollapsed ? 'sr-only' : undefined}>Cerrar sesión</span>
           </button>
         </div>
       </div>

@@ -1,3 +1,4 @@
+import { useId } from 'react'
 import { useEscapeKey } from '@/shared/hooks/useEscapeKey'
 
 type ConfirmDialogProps = {
@@ -17,6 +18,7 @@ export function ConfirmDialog({
   onConfirm,
   title,
 }: ConfirmDialogProps) {
+  const titleId = useId()
   useEscapeKey(isOpen, onCancel)
 
   if (!isOpen) {
@@ -24,35 +26,57 @@ export function ConfirmDialog({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 px-4 py-6">
-      <div className="w-full max-w-xs rounded-2xl border border-blue-100 bg-white p-4 shadow-2xl shadow-slate-950/20">
-        <div className="flex items-center gap-4">
-          <span className="flex shrink-0 items-center justify-center rounded-full bg-red-500 p-2 text-white">
-            <svg className="h-4 w-4" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
-              <path
-                clipRule="evenodd"
-                d="M18 3a1 1 0 00-1.447-.894L8.763 6H5a3 3 0 000 6h.28l1.771 5.316A1 1 0 008 18h1a1 1 0 001-1v-4.382l6.553 3.276A1 1 0 0018 15V3z"
-                fillRule="evenodd"
-              />
+    <div
+      aria-labelledby={titleId}
+      aria-modal="true"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 px-4 py-6 backdrop-blur-xs"
+      role="dialog"
+      onClick={onCancel}
+    >
+      <div
+        className="w-full max-w-sm rounded-xl border border-slate-700 bg-slate-900 p-5 shadow-2xl"
+        onClick={(event) => event.stopPropagation()}
+      >
+        <div className="flex items-start gap-3">
+          <span
+            aria-hidden="true"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-red-800 bg-red-950/40 text-red-200"
+          >
+            <svg
+              className="h-5 w-5"
+              fill="none"
+              stroke="currentColor"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth="2"
+              viewBox="0 0 24 24"
+            >
+              <path d="M12 9v4" />
+              <path d="M12 17h.01" />
+              <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
             </svg>
           </span>
-          <p className="font-semibold text-slate-600">{title}</p>
+          <div className="min-w-0">
+            <h2 className="text-base font-semibold text-white" id={titleId}>
+              {title}
+            </h2>
+            <p className="mt-2 text-sm leading-6 text-slate-300">{message}</p>
+          </div>
         </div>
-        <p className="mt-4 text-sm leading-6 text-slate-600">{message}</p>
-        <div className="mt-6 space-y-2">
+        <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <button
-            className="block w-full rounded-lg bg-red-500 px-5 py-3 text-center text-sm font-semibold text-white transition hover:bg-red-600"
-            type="button"
-            onClick={onConfirm}
-          >
-            {confirmLabel}
-          </button>
-          <button
-            className="block w-full rounded-lg bg-slate-50 px-5 py-3 text-center text-sm font-semibold text-slate-600 transition hover:bg-slate-200"
+            className="rounded-md border border-slate-700 px-4 py-2 text-sm font-medium text-slate-300 transition hover:border-slate-500 hover:text-white"
             type="button"
             onClick={onCancel}
           >
             Cancelar
+          </button>
+          <button
+            className="rounded-md border border-red-800 bg-red-950/40 px-4 py-2 text-sm font-semibold text-red-200 transition hover:border-red-500 hover:text-white"
+            type="button"
+            onClick={onConfirm}
+          >
+            {confirmLabel}
           </button>
         </div>
       </div>

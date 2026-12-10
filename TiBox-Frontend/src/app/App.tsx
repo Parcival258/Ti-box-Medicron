@@ -21,7 +21,7 @@ function SessionRoutes() {
   if (session.status === 'checking') {
     return (
       <main className="flex min-h-screen items-center justify-center bg-slate-950 px-5 text-sm text-slate-300">
-        <LoginLoader label="Validando sesion..." />
+        <LoginLoader label="Validando sesión..." />
       </main>
     )
   }

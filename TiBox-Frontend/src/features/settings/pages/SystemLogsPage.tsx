@@ -7,7 +7,7 @@ import {
   type SystemErrorLogsResponse,
 } from '../services/systemLogsService'
 import { Switch } from '@/shared/ui/Switch'
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 
 type SystemLogsPageProps = {
   requestConfirmation: (action: ConfirmAction) => void
@@ -20,8 +20,33 @@ export function SystemLogsPage({ requestConfirmation }: SystemLogsPageProps) {
   const [search, setSearch] = useState('')
   const [isUpdatingSettings, setIsUpdatingSettings] = useState(false)
 
+  const refreshSystemLogs = useCallback(() => {
+    setSystemLogsStatus('loading')
+    getSystemErrorLogs(limit)
+      .then((logs) => {
+        setSystemLogs(logs)
+        setSystemLogsStatus('ready')
+      })
+      .catch(() => setSystemLogsStatus('error'))
+  }, [limit])
+
   useEffect(() => {
-    refreshSystemLogs()
+    let active = true
+
+    getSystemErrorLogs(limit)
+      .then((logs) => {
+        if (!active) return
+        setSystemLogs(logs)
+        setSystemLogsStatus('ready')
+      })
+      .catch(() => {
+        if (!active) return
+        setSystemLogsStatus('error')
+      })
+
+    return () => {
+      active = false
+    }
   }, [limit])
 
   const filteredEntries = useMemo(() => {
@@ -46,16 +71,6 @@ export function SystemLogsPage({ requestConfirmation }: SystemLogsPageProps) {
         .includes(normalizedSearch)
     )
   }, [search, systemLogs])
-
-  function refreshSystemLogs() {
-    setSystemLogsStatus('loading')
-    getSystemErrorLogs(limit)
-      .then((logs) => {
-        setSystemLogs(logs)
-        setSystemLogsStatus('ready')
-      })
-      .catch(() => setSystemLogsStatus('error'))
-  }
 
   function requestClearSystemLogs() {
     requestConfirmation({

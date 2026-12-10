@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent, type MouseEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import type { ConfirmAction } from '@/app/hooks/useConfirmAction'
 import {
+  ContextActionButton,
   ContextActionMenu,
   type ContextMenuState,
 } from '@/shared/ui/contextActionMenu/ContextActionMenu'
@@ -36,7 +37,7 @@ function formatConversationDate(value: string | null) {
 
 function messagePreview(conversation: ChatConversation) {
   if (!conversation.lastMessage) {
-    return 'Sin mensajes todavia'
+    return 'Sin mensajes todavía'
   }
 
   return conversation.lastMessage.body
@@ -45,7 +46,7 @@ function messagePreview(conversation: ChatConversation) {
 function deliveryLabel(status: ChatMessage['deliveryStatus']) {
   if (status === 'sending') return 'Enviando...'
   if (status === 'failed') return 'No enviado'
-  if (status === 'read') return 'Leido'
+  if (status === 'read') return 'Leído'
 
   return 'Entregado'
 }
@@ -148,34 +149,32 @@ export function ChatPage({ chat, currentUserId, requestConfirmation }: ChatPageP
   function requestClearConversation(conversation: ChatConversation) {
     requestConfirmation({
       confirmLabel: 'Vaciar chat',
-      message: `Se borraran todos los mensajes de ${conversation.displayName}, pero la conversacion seguira disponible.`,
+      message: `Se borrarán todos los mensajes de ${conversation.displayName}, pero la conversación seguirá disponible.`,
       onConfirm: () => {
         void chat.clearConversation(conversation.id)
       },
-      title: 'Vaciar conversacion',
+      title: 'Vaciar conversación',
     })
   }
 
   function requestDeleteConversation(conversation: ChatConversation) {
     requestConfirmation({
       confirmLabel: 'Borrar chat',
-      message: `Se eliminara la conversacion ${conversation.displayName} y sus mensajes para todos los participantes.`,
+      message: `Se eliminará la conversación ${conversation.displayName} y sus mensajes para todos los participantes.`,
       onConfirm: () => {
         void chat.deleteConversation(conversation.id)
       },
-      title: 'Borrar conversacion',
+      title: 'Borrar conversación',
     })
   }
 
   function openConversationMenu(
     conversation: ChatConversation,
-    event: MouseEvent<HTMLButtonElement>
+    position: { x: number; y: number }
   ) {
-    event.preventDefault()
-
     setContextMenu({
-      x: event.clientX,
-      y: event.clientY,
+      x: position.x,
+      y: position.y,
       actions: [
         {
           icon: 'eye',
@@ -185,7 +184,7 @@ export function ChatPage({ chat, currentUserId, requestConfirmation }: ChatPageP
         {
           disabled: conversation.unreadCount === 0,
           icon: 'check',
-          label: 'Marcar como leido',
+          label: 'Marcar como leído',
           onSelect: () => chat.markConversationRead(conversation.id),
         },
         {
@@ -314,12 +313,12 @@ export function ChatPage({ chat, currentUserId, requestConfirmation }: ChatPageP
                 isActive={conversation.id === chat.activeConversationId}
                 key={conversation.id}
                 onOpen={() => chat.openConversation(conversation.id)}
-                onOpenContextMenu={(event) => openConversationMenu(conversation, event)}
+                onOpenContextMenu={(position) => openConversationMenu(conversation, position)}
               />
             ))}
             {chat.status === 'ready' && !chat.conversations.length && (
               <p className="chat-page__empty chat-page__empty--wide">
-                Todavia no tienes conversaciones. Usa Nuevo chat para iniciar una.
+                Todavía no tienes conversaciones. Usa Nuevo chat para iniciar una.
               </p>
             )}
           </div>
@@ -339,7 +338,18 @@ export function ChatPage({ chat, currentUserId, requestConfirmation }: ChatPageP
                   type="button"
                   onClick={() => chat.setActiveConversationId(null)}
                 >
-                  <span aria-hidden="true">&lt;</span>
+                  <svg
+                    aria-hidden="true"
+                    className="h-5 w-5"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth="2"
+                    viewBox="0 0 24 24"
+                  >
+                    <path d="m15 18-6-6 6-6" />
+                  </svg>
                   <span className="sr-only">Volver a chats</span>
                 </button>
                 <Avatar label={chat.activeConversation.displayName} />
@@ -384,9 +394,19 @@ export function ChatPage({ chat, currentUserId, requestConfirmation }: ChatPageP
                     type="submit"
                   >
                     <span className="sr-only">Enviar</span>
-                    <span aria-hidden="true" className="text-lg font-bold">
-                      &gt;
-                    </span>
+                    <svg
+                      aria-hidden="true"
+                      className="h-5 w-5"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth="2"
+                      viewBox="0 0 24 24"
+                    >
+                      <path d="m22 2-7 20-4-9-9-4Z" />
+                      <path d="M22 2 11 13" />
+                    </svg>
                   </button>
                 </div>
               </form>
@@ -394,12 +414,22 @@ export function ChatPage({ chat, currentUserId, requestConfirmation }: ChatPageP
           ) : (
             <div className="chat-page__placeholder">
               <div>
-                <div className="chat-page__placeholder-icon">
-                  ...
+                <div className="chat-page__placeholder-icon" aria-hidden="true">
+                  <svg
+                    className="h-8 w-8"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth="1.8"
+                    viewBox="0 0 24 24"
+                  >
+                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                  </svg>
                 </div>
                 <p className="chat-page__placeholder-title">Tibox Chat</p>
                 <p className="chat-page__placeholder-text">
-                  Selecciona una conversacion o inicia un chat con un usuario activo.
+                  Selecciona una conversación o inicia un chat con un usuario activo.
                 </p>
               </div>
             </div>
@@ -420,36 +450,47 @@ function ConversationRow({
   conversation: ChatConversation
   isActive: boolean
   onOpen: () => void
-  onOpenContextMenu: (event: MouseEvent<HTMLButtonElement>) => void
+  onOpenContextMenu: (position: { x: number; y: number }) => void
 }) {
   return (
-    <button
+    <div
       className={[
-        'chat-page__conversation',
-        isActive ? 'chat-page__conversation--active' : '',
+        'chat-page__conversation-item',
+        isActive ? 'chat-page__conversation-item--active' : '',
       ].join(' ')}
-      type="button"
-      onClick={onOpen}
-      onContextMenu={onOpenContextMenu}
+      onContextMenu={(event) => {
+        event.preventDefault()
+        onOpenContextMenu({ x: event.clientX, y: event.clientY })
+      }}
     >
-      <Avatar label={conversation.displayName} />
-      <span className="chat-page__conversation-copy">
-        <span className="chat-page__conversation-name">
-          {conversation.displayName}
-        </span>
-        <span className="chat-page__conversation-preview">{messagePreview(conversation)}</span>
-      </span>
-      <span className="chat-page__conversation-meta">
-        <span>
-          {formatConversationDate(conversation.lastMessageAt ?? conversation.createdAt)}
-        </span>
-        {conversation.unreadCount > 0 && (
-          <span className="chat-page__badge">
-            {conversation.unreadCount > 9 ? '9+' : conversation.unreadCount}
+      <button
+        className="chat-page__conversation"
+        type="button"
+        onClick={onOpen}
+      >
+        <Avatar label={conversation.displayName} />
+        <span className="chat-page__conversation-copy">
+          <span className="chat-page__conversation-name">
+            {conversation.displayName}
           </span>
-        )}
-      </span>
-    </button>
+          <span className="chat-page__conversation-preview">{messagePreview(conversation)}</span>
+        </span>
+        <span className="chat-page__conversation-meta">
+          <span>
+            {formatConversationDate(conversation.lastMessageAt ?? conversation.createdAt)}
+          </span>
+          {conversation.unreadCount > 0 && (
+            <span className="chat-page__badge">
+              {conversation.unreadCount > 9 ? '9+' : conversation.unreadCount}
+            </span>
+          )}
+        </span>
+      </button>
+      <ContextActionButton
+        label={`Acciones para ${conversation.displayName}`}
+        onOpen={onOpenContextMenu}
+      />
+    </div>
   )
 }
 

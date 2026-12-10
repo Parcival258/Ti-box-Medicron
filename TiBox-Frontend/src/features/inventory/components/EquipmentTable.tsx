@@ -5,7 +5,6 @@ import type {
 } from '../types/equipmentCore'
 import type { EquipmentCatalogs } from '../types/equipmentCatalogs'
 import type { PaginationMeta } from '@/shared/types/pagination'
-import { InfoNotice } from '@/shared/ui/InfoNotice'
 import { AppLoader } from '@/shared/ui/Loaders'
 import type { LoadState } from '@/shared/types/ui'
 import type { EquipmentImportResult } from '@/features/inventory/utils/equipmentBulkImport'
@@ -41,37 +40,6 @@ type EquipmentTableProps = {
   status: LoadState
 }
 
-const inventoryTips = [
-  {
-    message: 'Tip de inventario',
-    subText: 'Haz click en una fila para ver el resumen del equipo sin abrir formularios.',
-  },
-  {
-    message: 'Acciones rapidas',
-    subText: 'Usa click derecho sobre un equipo para editarlo, retirarlo o enfocar su detalle.',
-  },
-  {
-    message: 'Busqueda precisa',
-    subText: 'Puedes buscar por codigo, serial, direccion IP o MAC para ubicar equipos mas rapido.',
-  },
-  {
-    message: 'Carga masiva',
-    subText: 'Descarga el formato antes de importar para evitar errores de columnas o datos faltantes.',
-  },
-  {
-    message: 'Revision de responsables',
-    subText: 'Filtra y revisa equipos sin asignar para mantener claro quien responde por cada activo.',
-  },
-]
-
-function getInitialInventoryTip() {
-  if (Math.random() < 0.35) {
-    return null
-  }
-
-  return inventoryTips[Math.floor(Math.random() * inventoryTips.length)]
-}
-
 export function EquipmentTable({
   canCreate,
   canDelete,
@@ -101,7 +69,6 @@ export function EquipmentTable({
   const [importResult, setImportResult] = useState<EquipmentImportResult | null>(null)
   const [pendingImportFile, setPendingImportFile] = useState<File | null>(null)
   const [contextMenu, setContextMenu] = useState<ContextMenuState>(null)
-  const [activeTip, setActiveTip] = useState(getInitialInventoryTip)
   const importInputRef = useRef<HTMLInputElement | null>(null)
 
   function setSearch(value: string) {
@@ -198,14 +165,6 @@ export function EquipmentTable({
         onProcessImport={processPendingImport}
         onRemoveImportFile={removePendingImportFile}
       />
-
-      {canCreate && activeTip && (
-        <InfoNotice
-          message={activeTip.message}
-          subText={activeTip.subText}
-          onClose={() => setActiveTip(null)}
-        />
-      )}
 
       <EquipmentImportSummary result={importResult} />
 

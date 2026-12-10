@@ -132,16 +132,6 @@ export function useChatState({ authStatus, isChatViewActive, onNotify, userId }:
       })
   }, [authStatus, userId])
 
-  const refreshContacts = useCallback(() => {
-    if (authStatus !== 'authenticated' || !userId) {
-      return Promise.resolve()
-    }
-
-    return listChatUsers()
-      .then(({ users }) => setContacts(users))
-      .catch(() => undefined)
-  }, [authStatus, userId])
-
   const loadMessages = useCallback((conversationId: string, options?: { silent?: boolean }) => {
     if (!options?.silent) {
       setMessagesStatus('loading')
@@ -288,19 +278,37 @@ export function useChatState({ authStatus, isChatViewActive, onNotify, userId }:
     [activeConversationId, userId]
   )
 
+  const isAuthenticated = authStatus === 'authenticated' && Boolean(userId)
+
   useEffect(() => {
-    if (authStatus !== 'authenticated' || !userId) {
-      setActiveConversationId(null)
-      setContacts([])
-      setConversations([])
-      setMessagesByConversation({})
-      setStatus('idle')
+    if (!isAuthenticated) {
       return
     }
 
-    refreshConversations()
-    refreshContacts()
-  }, [authStatus, refreshContacts, refreshConversations, userId])
+    let active = true
+
+    listChatConversations()
+      .then(({ conversations: nextConversations }) => {
+        if (!active) return
+        setConversations(sortConversations(nextConversations))
+        setStatus('ready')
+      })
+      .catch(() => {
+        if (!active) return
+        setStatus('error')
+      })
+
+    listChatUsers()
+      .then(({ users }) => {
+        if (!active) return
+        setContacts(users)
+      })
+      .catch(() => undefined)
+
+    return () => {
+      active = false
+    }
+  }, [isAuthenticated])
 
   useEffect(() => {
     if (authStatus !== 'authenticated' || !userId) {

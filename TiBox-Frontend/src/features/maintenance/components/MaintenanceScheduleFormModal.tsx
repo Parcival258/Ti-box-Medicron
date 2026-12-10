@@ -137,9 +137,8 @@ function MaintenanceScheduleFormContent({
       const basePayload = maintenanceScheduleFormToPayload(form)
 
       if (scope === 'group') {
-        const { equipmentId: _unusedEquipmentId, ...scheduleFields } = basePayload
         const groupPayload = groupEquipment.map((item) => ({
-          ...scheduleFields,
+          ...basePayload,
           equipmentId: item.id,
           notes: [basePayload.notes, selectedGroup ? `Grupo: ${selectedGroup.name}` : '']
             .filter(Boolean)

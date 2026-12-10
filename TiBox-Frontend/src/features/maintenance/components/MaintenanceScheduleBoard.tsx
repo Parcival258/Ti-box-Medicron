@@ -1,11 +1,11 @@
-import { useState, type MouseEvent } from 'react'
+import { useState } from 'react'
 import type { FinishMaintenanceSchedulePayload, MaintenanceSchedule } from '../types'
 import {
   ContextActionMenu,
   type ContextMenuState,
 } from '@/shared/ui/contextActionMenu/ContextActionMenu'
-import { displayDateToIso } from '@/shared/utils/dateFormat'
 import { MaintenanceFinishModal } from './MaintenanceFinishModal'
+import { MaintenanceRescheduleModal } from './MaintenanceRescheduleModal'
 import { MaintenanceScheduleHeader } from './MaintenanceScheduleHeader'
 import { MaintenanceScheduleTable } from './MaintenanceScheduleTable'
 
@@ -40,6 +40,7 @@ export function MaintenanceScheduleBoard({
   status,
 }: MaintenanceScheduleBoardProps) {
   const [scheduleToFinish, setScheduleToFinish] = useState<MaintenanceSchedule | null>(null)
+  const [scheduleToReschedule, setScheduleToReschedule] = useState<MaintenanceSchedule | null>(null)
   const [contextMenu, setContextMenu] = useState<ContextMenuState>(null)
   const openSchedules = schedules.filter((schedule) =>
     ['scheduled', 'pending', 'in_progress', 'rescheduled', 'overdue'].includes(schedule.status)
@@ -51,33 +52,17 @@ export function MaintenanceScheduleBoard({
     schedule.scheduledFor?.startsWith(tomorrowKey)
   ).length
 
-  function askForDate(scheduleId: string) {
-    const value = window.prompt('Nueva fecha programada (DD/MM/AAAA)')
-
-    if (value) {
-      const isoDate = displayDateToIso(value)
-
-      if (!isoDate) {
-        window.alert('La fecha debe tener el formato DD/MM/AAAA.')
-        return
-      }
-
-      onReschedule(scheduleId, isoDate)
-    }
-  }
-
   function openContextMenu(
     schedule: MaintenanceSchedule,
-    event: MouseEvent<HTMLTableRowElement>,
+    position: { x: number; y: number },
   ) {
-    event.preventDefault()
     if (!canUpdate && !canClose) {
       return
     }
 
     setContextMenu({
-      x: event.clientX,
-      y: event.clientY,
+      x: position.x,
+      y: position.y,
       actions: [
         ...(canUpdate
           ? [
@@ -94,7 +79,7 @@ export function MaintenanceScheduleBoard({
               {
                 icon: 'calendar' as const,
                 label: 'Reprogramar',
-                onSelect: () => askForDate(schedule.id),
+                onSelect: () => setScheduleToReschedule(schedule),
               },
               {
                 icon: 'trash' as const,
@@ -132,6 +117,7 @@ export function MaintenanceScheduleBoard({
 
       <MaintenanceScheduleTable
         canClose={canClose}
+        canManageActions={canUpdate || canClose}
         openSchedules={openSchedules}
         status={status}
         onFinish={setScheduleToFinish}
@@ -139,6 +125,11 @@ export function MaintenanceScheduleBoard({
       />
 
       <ContextActionMenu menu={contextMenu} onClose={() => setContextMenu(null)} />
+      <MaintenanceRescheduleModal
+        schedule={scheduleToReschedule}
+        onClose={() => setScheduleToReschedule(null)}
+        onSubmit={onReschedule}
+      />
       <MaintenanceFinishModal
         schedule={scheduleToFinish}
         onClose={() => setScheduleToFinish(null)}

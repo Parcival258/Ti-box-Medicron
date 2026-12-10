@@ -1,5 +1,6 @@
 export type NavigationIconName =
   | 'alerts'
+  | 'audit'
   | 'building'
   | 'settings'
   | 'calendar'
@@ -111,6 +112,15 @@ export function NavigationIcon({ name }: { name: NavigationIconName }) {
         <path d="M10 13h6" />
         <path d="M10 17h4" />
         <path d="M4 7v14" />
+      </svg>
+    )
+  }
+
+  if (name === 'audit') {
+    return (
+      <svg {...commonProps}>
+        <path d="M12 3l7 3v5c0 5-3.2 8.7-7 10-3.8-1.3-7-5-7-10V6l7-3z" />
+        <path d="m9.5 12 1.8 1.8 3.5-3.8" />
       </svg>
     )
   }

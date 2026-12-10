@@ -87,7 +87,7 @@ export function LoanListPanel({
       <div className="flex flex-col gap-4 border-b border-slate-800 px-4 py-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2 className="text-base font-medium text-white">Prestamos de equipos</h2>
+            <h2 className="text-base font-medium text-white">Préstamos de equipos</h2>
             <p className="mt-1 text-sm text-slate-400">
               {activeLoans.length} en curso / {overdueCount} vencidos
             </p>
@@ -174,7 +174,7 @@ export function LoanListPanel({
                 </div>
                 <dl className="mt-3 grid grid-cols-2 gap-2 text-xs">
                   <div>
-                    <dt className="text-slate-500">Prestamo</dt>
+                    <dt className="text-slate-500">Préstamo</dt>
                     <dd className="mt-0.5 text-slate-300">{formatDate(loan.loanedAt)}</dd>
                   </div>
                   <div>
@@ -232,11 +232,11 @@ export function LoanListPanel({
                   <th className="px-4 py-3 font-medium">Equipo</th>
                   <th className="px-4 py-3 font-medium">Solicitante</th>
                   <th className="px-4 py-3 font-medium">Solicitud</th>
-                  <th className="px-4 py-3 font-medium">Prestamo</th>
-                  <th className="px-4 py-3 font-medium">Devolucion estimada</th>
+                  <th className="px-4 py-3 font-medium">Préstamo</th>
+                  <th className="px-4 py-3 font-medium">Devolución estimada</th>
                   <th className="px-4 py-3 font-medium">Modo</th>
                   <th className="px-4 py-3 font-medium">
-                    {showHistoryContext ? 'Cierre' : 'Accion'}
+                    {showHistoryContext ? 'Cierre' : 'Acción'}
                   </th>
                 </tr>
               </thead>

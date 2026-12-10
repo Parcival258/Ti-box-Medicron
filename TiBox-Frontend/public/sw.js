@@ -1,5 +1,5 @@
-const CACHE_NAME = 'tibox-shell-v1'
-const APP_SHELL = ['/', '/manifest.webmanifest', '/tibox-icon.svg', '/tibox-maskable-icon.svg']
+const CACHE_NAME = 'tibox-shell-v2'
+const APP_SHELL = ['/manifest.webmanifest', '/tibox-icon.svg', '/tibox-maskable-icon.svg']
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -22,7 +22,12 @@ self.addEventListener('fetch', (event) => {
   const request = event.request
   const url = new URL(request.url)
 
-  if (request.method !== 'GET' || url.pathname.startsWith('/api')) {
+  if (
+    request.method !== 'GET' ||
+    url.origin !== self.location.origin ||
+    url.pathname.startsWith('/api') ||
+    url.pathname.startsWith('/realtime')
+  ) {
     return
   }
 
@@ -32,19 +37,15 @@ self.addEventListener('fetch', (event) => {
   }
 
   event.respondWith(
-    caches.match(request).then((cachedResponse) => {
-      if (cachedResponse) {
-        return cachedResponse
-      }
-
-      return fetch(request).then((networkResponse) => {
-        if (networkResponse.ok && url.origin === self.location.origin) {
+    fetch(request)
+      .then((networkResponse) => {
+        if (networkResponse.ok && APP_SHELL.includes(url.pathname)) {
           const responseToCache = networkResponse.clone()
           caches.open(CACHE_NAME).then((cache) => cache.put(request, responseToCache))
         }
 
         return networkResponse
       })
-    })
+      .catch(() => caches.match(request))
   )
 })

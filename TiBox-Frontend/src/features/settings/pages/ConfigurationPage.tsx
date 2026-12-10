@@ -24,7 +24,7 @@ export function ConfigurationPage({
   return (
     <section className="flex-1 space-y-5">
       <header>
-        <p className="text-xs uppercase tracking-wide text-cyan-300">Configuracion</p>
+        <p className="text-xs uppercase tracking-wide text-cyan-300">Configuración</p>
         <h2 className="mt-1 text-xl font-semibold text-white">Preferencias personales</h2>
         <p className="mt-1 text-sm text-slate-400">Estos ajustes se guardan solo para tu usuario.</p>
       </header>
@@ -38,7 +38,7 @@ export function ConfigurationPage({
         <SettingRow label="Densidad" description="Controla el espacio entre los elementos de la interfaz.">
           <select className="settings-select" value={preferences.density} onChange={(event) => onChange({ density: event.target.value as InterfaceDensity })}>
             <option value="compact">Compacta</option>
-            <option value="comfortable">Comoda</option>
+            <option value="comfortable">Cómoda</option>
             <option value="spacious">Amplia</option>
           </select>
         </SettingRow>
@@ -48,19 +48,19 @@ export function ConfigurationPage({
         </SettingRow>
       </SettingsCard>
 
-      <SettingsCard title="Inventario" description="Define como se muestran inicialmente los equipos.">
-        <SettingRow label="Registros por pagina" description="Cantidad predeterminada de equipos en cada pagina.">
+      <SettingsCard title="Inventario" description="Define cómo se muestran inicialmente los equipos.">
+        <SettingRow label="Registros por página" description="Cantidad predeterminada de equipos en cada página.">
           <select className="settings-select" value={preferences.equipmentPerPage} onChange={(event) => onChange({ equipmentPerPage: Number(event.target.value) as UserPreferences['equipmentPerPage'] })}>
             {[10, 25, 50, 100].map((value) => <option key={value} value={value}>{value}</option>)}
           </select>
         </SettingRow>
       </SettingsCard>
 
-      <SettingsCard title="Inicio" description="Controla la informacion resumida del tablero principal.">
-        <SettingRow label="Mostrar estadisticas" description="Muestra u oculta las tarjetas numericas de la parte superior.">
-          <Switch checked={preferences.showDashboardStats} label="Mostrar estadisticas" onChange={(checked) => onChange({ showDashboardStats: checked })} />
+      <SettingsCard title="Inicio" description="Controla la información resumida del tablero principal.">
+        <SettingRow label="Mostrar estadísticas" description="Muestra u oculta las tarjetas numéricas de la parte superior.">
+          <Switch checked={preferences.showDashboardStats} label="Mostrar estadísticas" onChange={(checked) => onChange({ showDashboardStats: checked })} />
         </SettingRow>
-        <SettingRow label="Tamano de estadisticas" description="Ajusta el espacio y el tamano de los numeros del inicio.">
+        <SettingRow label="Tamaño de estadísticas" description="Ajusta el espacio y el tamaño de los números del tablero.">
           <select
             className="settings-select"
             disabled={!preferences.showDashboardStats}
@@ -80,10 +80,10 @@ export function ConfigurationPage({
         <SettingRow label="Notificaciones internas" description="Muestra nuevos avisos en la campana del encabezado.">
           <Switch checked={preferences.notificationsEnabled} label="Notificaciones internas" onChange={(checked) => onChange({ notificationsEnabled: checked })} />
         </SettingRow>
-        <SettingRow label="Sonido de aviso" description="Reproduce un tono breve cuando llega una notificacion.">
+        <SettingRow label="Sonido de aviso" description="Reproduce un tono breve cuando llega una notificación.">
           <Switch checked={preferences.notificationSoundEnabled} disabled={!preferences.notificationsEnabled} label="Sonido de aviso" onChange={(checked) => onChange({ notificationSoundEnabled: checked })} />
         </SettingRow>
-        <SettingRow label="Historial local" description={`${notificationsCount} notificacion${notificationsCount === 1 ? '' : 'es'} guardada${notificationsCount === 1 ? '' : 's'}.`}>
+        <SettingRow label="Historial local" description={`${notificationsCount} notificación${notificationsCount === 1 ? '' : 'es'} guardada${notificationsCount === 1 ? '' : 's'}.`}>
           <button className="rounded-md border border-rose-900 px-3 py-2 text-sm font-medium text-rose-300 transition hover:border-rose-500 disabled:cursor-not-allowed disabled:opacity-50" disabled={notificationsCount === 0} type="button" onClick={onClearNotifications}>Limpiar historial</button>
         </SettingRow>
       </SettingsCard>

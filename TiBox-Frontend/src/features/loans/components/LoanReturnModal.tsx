@@ -1,4 +1,6 @@
-import type { FormEvent } from 'react'
+import { useId, type FormEvent } from 'react'
+import { useEscapeKey } from '@/shared/hooks/useEscapeKey'
+import { SignaturePad } from '@/shared/ui/SignaturePad'
 import type { EquipmentLoan } from '../types'
 import { equipmentLabel } from '../utils/loanDisplay'
 import { Textarea } from './LoanFieldControls'
@@ -24,8 +26,21 @@ export function LoanReturnModal({
   onReturnNotesChange,
   onSubmit,
 }: LoanReturnModalProps) {
+  const titleId = useId()
+  useEscapeKey(true, onClose)
+
   return (
-    <div className="fixed inset-0 z-40 flex items-center justify-center bg-slate-950/80 px-4 py-6">
+    <div
+      className="fixed inset-0 z-40 flex items-center justify-center bg-slate-950/80 px-4 py-6"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={titleId}
+      onClick={(event) => {
+        if (event.target === event.currentTarget) {
+          onClose()
+        }
+      }}
+    >
       <form
         className="w-full max-w-xl rounded-lg border border-slate-700 bg-slate-900 p-5 shadow-2xl"
         onSubmit={onSubmit}
@@ -33,7 +48,7 @@ export function LoanReturnModal({
         <div className="flex items-start justify-between gap-4">
           <div>
             <p className="text-xs uppercase tracking-wide text-emerald-300">Recibir equipo</p>
-            <h3 className="mt-1 text-lg font-semibold text-white">
+            <h3 className="mt-1 text-lg font-semibold text-white" id={titleId}>
               {loan.equipment ? equipmentLabel(loan.equipment) : 'Equipo sin asignar'}
             </h3>
             <p className="mt-1 text-sm text-slate-400">{loan.borrowerLabel}</p>
@@ -47,12 +62,12 @@ export function LoanReturnModal({
           </button>
         </div>
         <div className="mt-5 space-y-3">
-          <Textarea
-            label="Firma recibido"
+          <SignaturePad
+            label="Firma de recibido (opcional)"
             value={receivedSignatureImage}
             onChange={onReceivedSignatureImageChange}
           />
-          <Textarea label="Observacion" value={returnNotes} onChange={onReturnNotesChange} />
+          <Textarea label="Observación" value={returnNotes} onChange={onReturnNotesChange} />
         </div>
         <div className="mt-5 flex justify-end">
           <button
@@ -60,7 +75,7 @@ export function LoanReturnModal({
             disabled={isSubmitting}
             type="submit"
           >
-            Registrar devolucion
+            Registrar devolución
           </button>
         </div>
       </form>

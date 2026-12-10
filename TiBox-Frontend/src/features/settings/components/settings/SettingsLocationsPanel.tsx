@@ -102,13 +102,13 @@ export function SettingsLocationsPanel({
     <div className="rounded-lg border border-slate-800 bg-slate-900">
       <div className="flex flex-col gap-3 border-b border-slate-800 px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <p className="text-xs uppercase tracking-wide text-cyan-300">Jerarquia</p>
+          <p className="text-xs uppercase tracking-wide text-cyan-300">Jerarquía</p>
           <h2 className="mt-1 text-lg font-semibold text-white">
             {selectedHeadquarter?.name ?? 'Ubicaciones'}
           </h2>
-          <p className="mt-1 text-sm text-slate-400">Sede / piso / area / oficina</p>
+          <p className="mt-1 text-sm text-slate-400">Sede / piso / área / oficina</p>
         </div>
-        {canManage && <AddItemButton label="Ubicacion" onClick={onAdd} />}
+        {canManage && <AddItemButton label="Ubicación" onClick={onAdd} />}
         {errorNotice && (
           <ErrorNotice
             message={errorNotice.message}
@@ -123,7 +123,7 @@ export function SettingsLocationsPanel({
           <span className="text-slate-500">Buscar</span>
           <input
             className="mt-1 h-10 w-full rounded-md border border-slate-700 bg-slate-950 px-3 text-sm text-slate-200 outline-none transition placeholder:text-slate-600 focus:border-cyan-500"
-            placeholder="Piso, area, oficina..."
+            placeholder="Piso, área, oficina..."
             value={search}
             onChange={(event) => setSearch(event.target.value)}
           />
@@ -135,7 +135,7 @@ export function SettingsLocationsPanel({
           onChange={changeFloorFilter}
         />
         <LocationFilterSelect
-          label="Area"
+          label="Área"
           options={areaOptions.map((value) => ({ label: value, value }))}
           value={areaFilter}
           onChange={changeAreaFilter}
@@ -172,8 +172,8 @@ export function SettingsLocationsPanel({
 
       {showHierarchyInfo && (
         <InfoNotice
-          message="Jerarquia de ubicaciones"
-          subText="Primero selecciona la sede; luego registra ubicaciones por piso, area y oficina."
+          message="Jerarquía de ubicaciones"
+          subText="Primero selecciona la sede; luego registra ubicaciones por piso, área y oficina."
           onClose={onCloseHierarchyInfo}
         />
       )}
@@ -183,9 +183,9 @@ export function SettingsLocationsPanel({
           <thead className="bg-slate-950 text-slate-400">
             <tr>
               <th className="px-4 py-3 font-medium">Piso</th>
-              <th className="px-4 py-3 font-medium">Area</th>
+              <th className="px-4 py-3 font-medium">Área</th>
               <th className="px-4 py-3 font-medium">Oficina</th>
-              <th className="px-4 py-3 font-medium">Descripcion</th>
+              <th className="px-4 py-3 font-medium">Descripción</th>
               <th className="px-4 py-3 font-medium">Estado</th>
             </tr>
           </thead>
@@ -209,12 +209,18 @@ export function SettingsLocationsPanel({
                       onEdit(location)
                     }
                   }}
+                  onKeyDown={(event) => {
+                    if (canManage && (event.key === 'Enter' || event.key === ' ')) {
+                      event.preventDefault()
+                      onEdit(location)
+                    }
+                  }}
                   onContextMenu={(event) => onOpenContextMenu(location, event)}
                 >
                   <td className="px-4 py-3 text-slate-300">{location.floor || 'Sin piso'}</td>
-                  <td className="px-4 py-3 text-white">{location.area || 'Sin area'}</td>
+                  <td className="px-4 py-3 text-white">{location.area || 'Sin área'}</td>
                   <td className="px-4 py-3 text-slate-300">{location.office || 'Sin oficina'}</td>
-                  <td className="px-4 py-3 text-slate-400">{location.description || 'Sin descripcion'}</td>
+                  <td className="px-4 py-3 text-slate-400">{location.description || 'Sin descripción'}</td>
                   <td className="px-4 py-3"><StatusPill isActive={location.isActive} /></td>
                 </tr>
               ))

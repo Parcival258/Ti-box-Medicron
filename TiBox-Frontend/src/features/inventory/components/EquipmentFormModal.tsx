@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from 'react'
+import { useId, useMemo, useState, type FormEvent } from 'react'
 import { useEscapeKey } from '@/shared/hooks/useEscapeKey'
 import type { EquipmentCatalogs } from '../types/equipmentCatalogs'
 import type { Equipment, EquipmentPayload } from '../types/equipmentCore'
@@ -50,6 +50,7 @@ function EquipmentFormModalContent({
   onClose,
   onSubmit,
 }: EquipmentFormModalProps) {
+  const titleId = useId()
   const [form, setForm] = useState<EquipmentFormState>(() => equipmentToForm(equipment))
   const [submitState, setSubmitState] = useState<'idle' | 'submitting' | 'error'>('idle')
   const [locationSelector, setLocationSelector] = useState<LocationSelectorState>(() =>
@@ -116,7 +117,17 @@ function EquipmentFormModalContent({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-950/80 px-2 py-3 sm:px-4 sm:py-8">
+    <div
+      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-950/80 px-2 py-3 sm:px-4 sm:py-8"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={titleId}
+      onClick={(event) => {
+        if (event.target === event.currentTarget) {
+          onClose()
+        }
+      }}
+    >
       <form
         className="w-full max-w-5xl rounded-lg border border-slate-800 bg-slate-900 shadow-2xl"
         onSubmit={handleSubmit}
@@ -124,7 +135,7 @@ function EquipmentFormModalContent({
         <div className="flex items-center justify-between border-b border-slate-800 px-5 py-4">
           <div>
             <p className="text-xs uppercase tracking-wide text-cyan-300">Equipo</p>
-            <h2 className="text-xl font-semibold text-white">
+            <h2 className="text-xl font-semibold text-white" id={titleId}>
               {mode === 'create' ? 'Nuevo equipo' : 'Editar equipo'}
             </h2>
           </div>

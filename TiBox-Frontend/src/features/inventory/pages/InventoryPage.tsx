@@ -1,15 +1,15 @@
+import { equipmentIdFromPath, VIEW_PATHS } from '@/app/routes'
 import { EquipmentDetailView } from '../components/equipmentDetail/EquipmentDetailView'
 import { EquipmentSummaryPanel } from '../components/equipmentDetail/EquipmentSummaryPanel'
 import { EquipmentTable } from '../components/EquipmentTable'
-import { HeadquartersPanel } from '@/features/settings/components/HeadquartersPanel'
-import { useState } from 'react'
+import { useEffect } from 'react'
+import { useLocation, useNavigate } from 'react-router'
 import type {
   Equipment,
   EquipmentFilters,
 } from '../types/equipmentCore'
 import type { EquipmentCatalogs } from '../types/equipmentCatalogs'
 import type { EquipmentLifeSheet as EquipmentLifeSheetType } from '../types/equipmentLifeSheet'
-import type { Headquarter } from '@/features/settings/types'
 import type { PaginationMeta } from '@/shared/types/pagination'
 import type { LifeSheetState, LoadState } from '@/shared/types/ui'
 import type { EquipmentImportResult } from '@/features/inventory/utils/equipmentBulkImport'
@@ -27,7 +27,6 @@ type InventoryPageProps = {
   catalogs: EquipmentCatalogs | null
   equipment: Equipment[]
   filters: EquipmentFilters
-  headquarters: Headquarter[]
   lifeSheet: EquipmentLifeSheetType | null
   lifeSheetStatus: LifeSheetState
   pagination: PaginationMeta | null
@@ -47,7 +46,7 @@ type InventoryPageProps = {
     performedBy?: string
     priority: string
   }) => Promise<void>
-  onDeleteAttachment: (attachmentId: string) => Promise<void>
+  onDeleteAttachment: (attachmentId: string) => void | Promise<void>
   onDeleteEquipment: (equipmentId: string) => void
   onDownloadImportTemplate: () => Promise<void>
   onEditEquipment: (equipment: Equipment) => void
@@ -74,7 +73,6 @@ export function InventoryPage({
   catalogs,
   equipment,
   filters,
-  headquarters,
   lifeSheet,
   lifeSheetStatus,
   onAssignEquipment,
@@ -98,9 +96,21 @@ export function InventoryPage({
   selectedEquipmentId,
   status,
 }: InventoryPageProps) {
-  const [isDetailViewOpen, setIsDetailViewOpen] = useState(false)
+  const location = useLocation()
+  const navigate = useNavigate()
+  const detailEquipmentId = equipmentIdFromPath(location.pathname)
 
-  if (isDetailViewOpen) {
+  useEffect(() => {
+    if (
+      detailEquipmentId &&
+      lifeSheetStatus !== 'loading' &&
+      lifeSheet?.equipment.id !== detailEquipmentId
+    ) {
+      void onOpenEquipmentDetails(detailEquipmentId)
+    }
+  }, [detailEquipmentId, lifeSheet?.equipment.id, lifeSheetStatus, onOpenEquipmentDetails])
+
+  if (detailEquipmentId) {
     return (
       <EquipmentDetailView
         canAssignEquipment={canAssignEquipment}
@@ -113,7 +123,7 @@ export function InventoryPage({
         lifeSheet={lifeSheet}
         lifeSheetStatus={lifeSheetStatus}
         onAssignEquipment={onAssignEquipment}
-        onBack={() => setIsDetailViewOpen(false)}
+        onBack={() => navigate(VIEW_PATHS.inventory)}
         onCreateFailure={onCreateFailure}
         onCreateMaintenanceRecord={onCreateMaintenanceRecord}
         onDeleteAttachment={onDeleteAttachment}
@@ -144,8 +154,8 @@ export function InventoryPage({
         onExportEquipment={onExportEquipment}
         onImportEquipment={onImportEquipment}
         onOpenEquipmentDetails={(equipmentId) => {
-          setIsDetailViewOpen(true)
-          onOpenEquipmentDetails(equipmentId)
+          navigate(`${VIEW_PATHS.inventory}/${equipmentId}`)
+          void onOpenEquipmentDetails(equipmentId)
         }}
         onRestoreEquipment={onRestoreEquipment}
         onSelectEquipment={onSelectEquipment}
@@ -154,9 +164,12 @@ export function InventoryPage({
         <EquipmentSummaryPanel
           lifeSheet={lifeSheet}
           status={lifeSheetStatus}
-          onOpenDetails={() => setIsDetailViewOpen(true)}
+          onOpenDetails={() => {
+            if (selectedEquipmentId) {
+              navigate(`${VIEW_PATHS.inventory}/${selectedEquipmentId}`)
+            }
+          }}
         />
-        <HeadquartersPanel headquarters={headquarters} />
       </div>
     </section>
   )

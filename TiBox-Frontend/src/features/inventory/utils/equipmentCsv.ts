@@ -63,5 +63,6 @@ export function downloadEquipmentCsv(equipment: Equipment[]) {
 
 function csvCell(value: string | number | null | undefined) {
   const text = value === null || value === undefined ? '' : String(value)
-  return `"${text.replace(/"/g, '""')}"`
+  const neutralized = /^[=+\-@\t\r]/.test(text) ? `'${text}` : text
+  return `"${neutralized.replace(/"/g, '""')}"`
 }

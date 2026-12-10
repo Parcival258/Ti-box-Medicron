@@ -66,7 +66,7 @@ export function LoginPanel({ isSubmitting, error, onSubmit }: LoginPanelProps) {
           value={password}
           onChange={(event) => setPassword(event.target.value)}
           autoComplete="current-password"
-          placeholder="Ingresa tu contrasena"
+          placeholder="Ingresa tu contraseña"
           required
         />
 

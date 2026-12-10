@@ -22,11 +22,14 @@ export function buildWorkspacePermissions(user: User | null) {
     canManageHeadquarters: can(user, 'settings.headquarters.manage'),
     canManageLocations: can(user, 'settings.locations.manage'),
     canManageEquipmentTypes: can(user, 'equipment.create') && can(user, 'equipment.update'),
-    canManageUsers: user?.role?.slug === 'admin' && can(user, 'users.update'),
-    canManageSystemLogs: user?.role?.slug === 'admin',
+    canManageUsers: can(user, 'users.update'),
+    canManageSystemLogs: can(user, 'system_logs.manage'),
+    canViewAuditLogs: can(user, 'audit_logs.view'),
+    canViewHeadquarters: can(user, 'settings.headquarters.view'),
+    canViewLocations: can(user, 'settings.locations.view'),
     canViewSettings:
       can(user, 'settings.headquarters.view') ||
       can(user, 'settings.locations.view') ||
-      can(user, 'equipment.view'),
+      (can(user, 'equipment.create') && can(user, 'equipment.update')),
   }
 }

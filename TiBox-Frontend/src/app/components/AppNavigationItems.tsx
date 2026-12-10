@@ -13,6 +13,7 @@ type NavButtonProps = {
   icon: NavigationIconName
   isCollapsed: boolean
   label: string
+  onNavigate?: () => void
   to: string
 }
 
@@ -30,6 +31,7 @@ export function AppNavigationButton({
   icon,
   isCollapsed,
   label,
+  onNavigate,
   to,
 }: NavButtonProps) {
   return (
@@ -42,6 +44,7 @@ export function AppNavigationButton({
       title={isCollapsed ? label : undefined}
       to={to}
       viewTransition
+      onClick={onNavigate}
     >
       <span className="cir-rail__active-indicator" aria-hidden="true" />
       <span className="cir-rail__icon" aria-hidden="true">

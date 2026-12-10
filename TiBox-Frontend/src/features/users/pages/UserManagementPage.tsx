@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useState, type FormEvent, type MouseEvent } from 'react'
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import {
   ContextActionMenu,
   type ContextMenuState,
 } from '@/shared/ui/contextActionMenu/ContextActionMenu'
 import type { ConfirmAction } from '@/app/hooks/useConfirmAction'
 import { AddItemButton } from '@/features/settings/components/settings/AddItemButton'
+import { ApiError } from '@/shared/services/api'
 import {
   createUser,
   deleteUser,
@@ -147,7 +148,7 @@ export function UserManagementPage({
     } catch (error) {
       setSubmitState('error')
       setSubmitError(
-        error instanceof Error && error.message === 'HTTP 409'
+        error instanceof ApiError && error.status === 409
           ? 'Ya existe un usuario registrado con este correo.'
           : 'No fue posible guardar el usuario. Revisa el correo, rol o permisos.'
       )
@@ -173,32 +174,31 @@ export function UserManagementPage({
   function requestDeactivateUser(user: User) {
     requestConfirmation({
       confirmLabel: 'Desactivar usuario',
-      message: `El usuario ${user.name} quedara inactivo y no podra iniciar sesion hasta que sea reactivado.`,
+      message: `El usuario ${user.name} quedará inactivo y no podrá iniciar sesión hasta que sea reactivado.`,
       onConfirm: () => {
         void deactivateUser(user)
       },
-      title: 'Confirmar desactivacion',
+      title: 'Confirmar desactivación',
     })
   }
 
   function requestRestoreUser(user: User) {
     requestConfirmation({
       confirmLabel: 'Reactivar usuario',
-      message: `El usuario ${user.name} volvera a estar activo y podra usar el sistema segun su rol.`,
+      message: `El usuario ${user.name} volverá a estar activo y podrá usar el sistema según su rol.`,
       onConfirm: () => {
         void restoreUser(user)
       },
-      title: 'Confirmar reactivacion',
+      title: 'Confirmar reactivación',
     })
   }
 
-  function openContextMenu(user: User, event: MouseEvent<HTMLElement>) {
-    event.preventDefault()
+  function openContextMenu(user: User, position: { x: number; y: number }) {
     const isActive = user.isActive ?? true
 
     setContextMenu({
-      x: event.clientX,
-      y: event.clientY,
+      x: position.x,
+      y: position.y,
       actions: [
         {
           icon: 'edit',
@@ -229,9 +229,9 @@ export function UserManagementPage({
     <section className="flex flex-1 flex-col rounded-lg border border-slate-800 bg-slate-900">
       <div className="flex flex-col gap-3 border-b border-slate-800 px-4 py-4 lg:flex-row lg:items-center lg:justify-between">
         <div>
-          <p className="text-xs uppercase tracking-wide text-cyan-300">Administracion</p>
+          <p className="text-xs uppercase tracking-wide text-cyan-300">Administración</p>
           <h2 className="mt-1 text-lg font-semibold text-white">Usuarios</h2>
-          <p className="mt-1 text-sm text-slate-400">Gestion temporal disponible solo para administradores.</p>
+          <p className="mt-1 text-sm text-slate-400">Administra cuentas, roles y permisos de acceso al sistema.</p>
         </div>
         <AddItemButton label="Usuario" onClick={openCreateForm} />
       </div>

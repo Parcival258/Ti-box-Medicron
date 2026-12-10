@@ -27,7 +27,7 @@ type EquipmentDetailViewProps = {
     performedBy?: string
     priority: string
   }) => Promise<void>
-  onDeleteAttachment: (attachmentId: string) => Promise<void>
+  onDeleteAttachment: (attachmentId: string) => void | Promise<void>
   onResolveFailure: (failureReportId: string) => Promise<void>
   onReturnEquipment: (notes?: string) => Promise<void>
   onUploadAttachment: (file: File) => Promise<void>

@@ -20,7 +20,7 @@ import {
 type EquipmentLifeSheetProps = {
   canResolveFailures?: boolean
   lifeSheet: EquipmentLifeSheet | null
-  onDeleteAttachment?: (attachmentId: string) => Promise<void>
+  onDeleteAttachment?: (attachmentId: string) => void | Promise<void>
   onResolveFailure?: (failureReportId: string) => Promise<void>
   status: 'idle' | 'loading' | 'ready' | 'error'
 }

@@ -1,4 +1,5 @@
-import type { FormEvent } from 'react'
+import { useId, type FormEvent } from 'react'
+import { useEscapeKey } from '@/shared/hooks/useEscapeKey'
 import type { EquipmentLoan } from '../types'
 import { Textarea } from './LoanFieldControls'
 
@@ -19,14 +20,27 @@ export function LoanRejectionModal({
   onRejectionReasonChange,
   onSubmit,
 }: LoanRejectionModalProps) {
+  const titleId = useId()
+  useEscapeKey(true, onCancel)
+
   return (
-    <div className="fixed inset-0 z-40 flex items-center justify-center bg-slate-950/80 px-4 py-6">
+    <div
+      className="fixed inset-0 z-40 flex items-center justify-center bg-slate-950/80 px-4 py-6"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={titleId}
+      onClick={(event) => {
+        if (event.target === event.currentTarget) {
+          onCancel()
+        }
+      }}
+    >
       <form
         className="w-full max-w-lg rounded-lg border border-slate-700 bg-slate-900 p-5 shadow-2xl"
         onSubmit={onSubmit}
       >
         <p className="text-xs uppercase tracking-wide text-rose-300">Rechazar solicitud</p>
-        <h3 className="mt-1 text-lg font-semibold text-white">{loan.requestedItem}</h3>
+        <h3 className="mt-1 text-lg font-semibold text-white" id={titleId}>{loan.requestedItem}</h3>
         <div className="mt-4">
           <Textarea
             label="Motivo del rechazo"

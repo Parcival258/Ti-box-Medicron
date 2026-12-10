@@ -22,6 +22,8 @@ import type { LifeSheetState, LoadState, ModuleState } from '@/shared/types/ui'
 
 type WorkspaceRefresherDependencies = {
   canViewAlerts: boolean
+  canViewHeadquarters: boolean
+  canViewLocations: boolean
   canViewMaintenance: boolean
   equipmentFilters: EquipmentFilters
   selectedEquipmentId: string | null
@@ -48,6 +50,8 @@ type WorkspaceRefresherDependencies = {
 
 export function createWorkspaceRefreshers({
   canViewAlerts,
+  canViewHeadquarters,
+  canViewLocations,
   canViewMaintenance,
   equipmentFilters,
   selectedEquipmentId,
@@ -80,12 +84,16 @@ export function createWorkspaceRefreshers({
       getEquipmentTypes()
         .then(setEquipmentTypes)
         .catch(() => setEquipmentTypes([])),
-      getHeadquarters()
-        .then(setHeadquarters)
-        .catch(() => setHeadquarters([])),
-      getLocations()
-        .then(setLocations)
-        .catch(() => setLocations([])),
+      canViewHeadquarters
+        ? getHeadquarters()
+            .then(setHeadquarters)
+            .catch(() => setHeadquarters([]))
+        : Promise.resolve(setHeadquarters([])),
+      canViewLocations
+        ? getLocations()
+            .then(setLocations)
+            .catch(() => setLocations([]))
+        : Promise.resolve(setLocations([])),
     ])
   }
 

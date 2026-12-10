@@ -13,9 +13,19 @@ const admin: User = {
     'equipment.update',
     'equipment.view',
     'settings.headquarters.view',
+    'audit_logs.view',
+    'system_logs.manage',
     'users.update',
   ],
   role: { id: 'role-1', name: 'Admin', slug: 'admin' },
+}
+
+const basicUser: User = {
+  id: 'user-2',
+  email: 'user@example.com',
+  name: 'Usuario',
+  permissions: ['equipment.view', 'failure_reports.view', 'failure_reports.create'],
+  role: { id: 'role-2', name: 'Usuario', slug: 'user' },
 }
 
 describe('buildWorkspacePermissions', () => {
@@ -24,6 +34,8 @@ describe('buildWorkspacePermissions', () => {
 
     expect(permissions.canViewAlerts).toBe(false)
     expect(permissions.canManageUsers).toBe(false)
+    expect(permissions.canManageSystemLogs).toBe(false)
+    expect(permissions.canViewAuditLogs).toBe(false)
     expect(permissions.canViewSettings).toBe(false)
   })
 
@@ -31,7 +43,19 @@ describe('buildWorkspacePermissions', () => {
     const permissions = buildWorkspacePermissions(admin)
 
     expect(permissions.canManageUsers).toBe(true)
+    expect(permissions.canManageSystemLogs).toBe(true)
+    expect(permissions.canViewAuditLogs).toBe(true)
     expect(permissions.canManageEquipmentTypes).toBe(true)
     expect(permissions.canViewSettings).toBe(true)
+  })
+
+  it('hides settings and admin views from basic users with only equipment.view', () => {
+    const permissions = buildWorkspacePermissions(basicUser)
+
+    expect(permissions.canViewEquipmentLoans).toBe(true)
+    expect(permissions.canViewSettings).toBe(false)
+    expect(permissions.canManageSystemLogs).toBe(false)
+    expect(permissions.canViewAuditLogs).toBe(false)
+    expect(permissions.canManageUsers).toBe(false)
   })
 })

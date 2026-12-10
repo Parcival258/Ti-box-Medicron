@@ -20,7 +20,7 @@ export function EquipmentSummaryPanel({
   if (status === 'idle') {
     return (
       <aside className="rounded-lg border border-slate-800 bg-slate-900 p-5 text-sm text-slate-400">
-        Selecciona un equipo para ver sus detalles basicos.
+        Selecciona un equipo para ver sus detalles básicos.
       </aside>
     )
   }
@@ -46,7 +46,7 @@ export function EquipmentSummaryPanel({
   const location =
     [equipment.headquarter?.name, equipment.location?.floor, equipment.location?.area, equipment.location?.office]
       .filter(Boolean)
-      .join(' / ') || 'Sin ubicacion'
+      .join(' / ') || 'Sin ubicación'
 
   return (
     <aside className="rounded-lg border border-slate-800 bg-slate-900 p-5">
@@ -68,7 +68,7 @@ export function EquipmentSummaryPanel({
       <div className="mt-5 grid gap-3 text-sm">
         <SummaryInfo label="Estado" value={equipmentStatusLabel(equipment.status)} />
         <SummaryInfo label="Responsable" value={valueOrEmpty(equipment.currentResponsible?.name)} />
-        <SummaryInfo label="Ubicacion" value={location} />
+        <SummaryInfo label="Ubicación" value={location} />
         <SummaryInfo label="Propiedad" value={ownershipTypeLabel(equipment.ownershipType)} />
       </div>
 

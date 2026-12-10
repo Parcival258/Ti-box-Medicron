@@ -45,7 +45,7 @@ export function UserFormPanel({
           onChange={(value) => onFieldChange('email', value)}
         />
         <UserInput
-          label={editingUser ? 'Nueva contrasena' : 'Contrasena'}
+          label={editingUser ? 'Nueva contraseña' : 'Contraseña'}
           required={!editingUser}
           type="password"
           value={form.password}
@@ -58,7 +58,7 @@ export function UserFormPanel({
           options={roles.map((role) => ({ label: role.name, value: role.id }))}
         />
         <UserInput
-          label="Telefono"
+          label="Teléfono"
           value={form.phone}
           onChange={(value) => onFieldChange('phone', value)}
         />

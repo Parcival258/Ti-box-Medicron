@@ -7,7 +7,6 @@ import type {
   ReturnEquipmentLoanPayload,
 } from '../types'
 import type { EquipmentCatalogs } from '@/features/inventory/types/equipmentCatalogs'
-import type { Equipment } from '@/features/inventory/types/equipmentCore'
 import type { ModuleState } from '@/shared/types/ui'
 import { LoanApprovalModal } from '../components/LoanApprovalModal'
 import { LoanListPanel } from '../components/LoanListPanel'
@@ -26,7 +25,6 @@ type EquipmentLoansPageProps = {
   canRequest: boolean
   canReturn: boolean
   catalogs: EquipmentCatalogs | null
-  equipment: Equipment[]
   loans: EquipmentLoan[]
   requestableEquipment: LoanEquipment[]
   status: ModuleState
@@ -42,7 +40,6 @@ export function EquipmentLoansPage({
   canRequest,
   canReturn,
   catalogs,
-  equipment,
   loans,
   requestableEquipment,
   status,
@@ -169,10 +166,10 @@ export function EquipmentLoansPage({
         canCreate={canCreate}
         canRequest={canRequest}
         catalogs={catalogs}
-        equipment={equipment}
         form={form}
         hasError={hasError}
         isSubmitting={isSubmitting}
+        requestableEquipment={requestableEquipment}
         setForm={setForm}
         onCreate={handleCreate}
         onRequest={handleRequest}
