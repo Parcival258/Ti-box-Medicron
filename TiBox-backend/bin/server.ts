@@ -11,7 +11,6 @@
 
 await import('reflect-metadata')
 import { createServer } from 'node:http'
-import realtimeService from '#services/realtime/realtime_service'
 
 const { Ignitor, prettyPrintError } = await import('@adonisjs/core')
 
@@ -32,10 +31,16 @@ const IMPORTER = (filePath: string) => {
   return import(filePath)
 }
 
+let bootRealtime: ((server: ReturnType<typeof createServer>) => void) | null = null
+
 new Ignitor(APP_ROOT, { importer: IMPORTER })
   .tap((app) => {
     app.booting(async () => {
       await import('#start/env')
+    })
+    app.booted(async () => {
+      const { default: realtimeService } = await import('#services/realtime/realtime_service')
+      bootRealtime = (server) => realtimeService.boot(server)
     })
     app.listen('SIGTERM', () => app.terminate())
     app.listenIf(app.managedByPm2, 'SIGINT', () => app.terminate())
@@ -43,7 +48,7 @@ new Ignitor(APP_ROOT, { importer: IMPORTER })
   .httpServer()
   .start((handler) => {
     const server = createServer(handler)
-    realtimeService.boot(server)
+    bootRealtime?.(server)
 
     return server
   })

@@ -8,12 +8,20 @@ const configuredOrigins = env
   .map((origin) => origin.trim().replace(/\/$/, ''))
   .filter(Boolean)
 
-const mobileOrigins = new Set(['capacitor://localhost', 'http://localhost', 'https://localhost'])
+const mobileOrigins = new Set(['capacitor://localhost'])
 
-function allowedOrigin(origin: string) {
+export function isAllowedOrigin(origin: string | undefined) {
+  if (!origin) {
+    return false
+  }
+
   const normalizedOrigin = origin.replace(/\/$/, '')
 
   if (mobileOrigins.has(normalizedOrigin)) {
+    return true
+  }
+
+  if (app.inDev && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(normalizedOrigin)) {
     return true
   }
 
@@ -45,7 +53,7 @@ const corsConfig = defineConfig({
    * In production, keep an explicit allowlist (empty by default, so no
    * cross-origin browser access is allowed until configured).
    */
-  origin: allowedOrigin,
+  origin: isAllowedOrigin,
 
   /**
    * HTTP methods accepted for cross-origin requests.

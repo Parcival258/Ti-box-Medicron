@@ -1,4 +1,5 @@
-import AlertService from '#services/alerts/alert_service'
+import AlertService, { AlertAuthorizationError } from '#services/alerts/alert_service'
+import AuthorizationService from '#services/auth/authorization_service'
 import {
   alertNoteValidator,
   assignAlertValidator,
@@ -9,6 +10,7 @@ import type { HttpContext } from '@adonisjs/core/http'
 
 export default class AlertsController {
   private alertService = new AlertService()
+  private authorizationService = new AuthorizationService()
 
   async index({ request }: HttpContext) {
     const filters = await request.validateUsing(listAlertValidator)
@@ -31,16 +33,23 @@ export default class AlertsController {
   }
 
   async acknowledge({ auth, params, request, response }: HttpContext) {
-    const alert = await this.alertService.acknowledge(
-      params.id,
-      this.auditContext({ auth, request })
-    )
+    const canManageAlerts = await this.canManageAlerts({ auth })
 
-    if (!alert) {
-      return response.notFound({ message: 'Alert not found' })
+    try {
+      const alert = await this.alertService.acknowledge(
+        params.id,
+        this.auditContext({ auth, request }),
+        { canManageAlerts }
+      )
+
+      if (!alert) {
+        return response.notFound({ message: 'Alert not found' })
+      }
+
+      return alert
+    } catch (error) {
+      return this.handleAuthorizationError(error, response)
     }
-
-    return alert
   }
 
   async assign({ auth, params, request, response }: HttpContext) {
@@ -59,28 +68,45 @@ export default class AlertsController {
   }
 
   async selfAssign({ auth, params, request, response }: HttpContext) {
-    const alert = await this.alertService.selfAssign(params.id, this.auditContext({ auth, request }))
+    const canManageAlerts = await this.canManageAlerts({ auth })
 
-    if (!alert) {
-      return response.notFound({ message: 'Alert not found' })
+    try {
+      const alert = await this.alertService.selfAssign(
+        params.id,
+        this.auditContext({ auth, request }),
+        { canManageAlerts }
+      )
+
+      if (!alert) {
+        return response.notFound({ message: 'Alert not found' })
+      }
+
+      return alert
+    } catch (error) {
+      return this.handleAuthorizationError(error, response)
     }
-
-    return alert
   }
 
   async addNote({ auth, params, request, response }: HttpContext) {
     const payload = await request.validateUsing(alertNoteValidator)
-    const alert = await this.alertService.addNote(
-      params.id,
-      payload.note,
-      this.auditContext({ auth, request })
-    )
+    const canManageAlerts = await this.canManageAlerts({ auth })
 
-    if (!alert) {
-      return response.notFound({ message: 'Alert not found' })
+    try {
+      const alert = await this.alertService.addNote(
+        params.id,
+        payload.note,
+        this.auditContext({ auth, request }),
+        { canManageAlerts }
+      )
+
+      if (!alert) {
+        return response.notFound({ message: 'Alert not found' })
+      }
+
+      return alert
+    } catch (error) {
+      return this.handleAuthorizationError(error, response)
     }
-
-    return alert
   }
 
   async resolve({ auth, params, request, response }: HttpContext) {
@@ -94,13 +120,35 @@ export default class AlertsController {
   }
 
   async dismiss({ auth, params, request, response }: HttpContext) {
-    const alert = await this.alertService.dismiss(params.id, this.auditContext({ auth, request }))
+    const canManageAlerts = await this.canManageAlerts({ auth })
 
-    if (!alert) {
-      return response.notFound({ message: 'Alert not found' })
+    try {
+      const alert = await this.alertService.dismiss(
+        params.id,
+        this.auditContext({ auth, request }),
+        { canManageAlerts }
+      )
+
+      if (!alert) {
+        return response.notFound({ message: 'Alert not found' })
+      }
+
+      return alert
+    } catch (error) {
+      return this.handleAuthorizationError(error, response)
+    }
+  }
+
+  private canManageAlerts({ auth }: Pick<HttpContext, 'auth'>) {
+    return this.authorizationService.hasAnyPermission(auth.getUserOrFail(), ['alerts.manage'])
+  }
+
+  private handleAuthorizationError(error: unknown, response: HttpContext['response']) {
+    if (error instanceof AlertAuthorizationError) {
+      return response.status(error.status).send({ message: error.message })
     }
 
-    return alert
+    throw error
   }
 
   private auditContext({ auth, request }: Pick<HttpContext, 'auth' | 'request'>) {

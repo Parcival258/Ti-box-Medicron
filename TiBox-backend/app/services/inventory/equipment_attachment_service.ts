@@ -3,6 +3,10 @@ import Equipment from '#models/equipment'
 import AuditService, { type AuditContext } from '#services/audit/audit_service'
 import AttachmentStorageService from '#services/storage/attachment_storage_service'
 import { AttachmentStorageError } from '#services/storage/attachment_storage'
+import {
+  hasValidAttachmentSignature,
+  sanitizeAttachmentFileName,
+} from '#services/storage/file_signature_validator'
 import type { MultipartFile } from '@adonisjs/bodyparser'
 
 type UploadEquipmentAttachmentPayload = {
@@ -37,6 +41,13 @@ export default class EquipmentAttachmentService {
   async upload(equipmentId: string, payload: UploadEquipmentAttachmentPayload) {
     await this.ensureEquipmentExists(equipmentId)
 
+    if (!(await hasValidAttachmentSignature(payload.file))) {
+      throw new EquipmentAttachmentError(
+        'El contenido del archivo no coincide con una extension permitida',
+        422
+      )
+    }
+
     const storageKey = await this.storage.save(payload.file, 'equipment', equipmentId)
     let attachment: Attachment
 
@@ -44,7 +55,7 @@ export default class EquipmentAttachmentService {
       attachment = await Attachment.create({
         entityType: 'equipment',
         entityId: equipmentId,
-        fileName: payload.file.clientName,
+        fileName: sanitizeAttachmentFileName(payload.file.clientName),
         filePath: storageKey,
         mimeType: this.getMimeType(payload.file),
         sizeBytes: payload.file.size,

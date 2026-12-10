@@ -3,6 +3,7 @@ import Alert from '#models/alert'
 import Attachment from '#models/attachment'
 import Equipment from '#models/equipment'
 import EquipmentAssignment from '#models/equipment_assignment'
+import EquipmentType from '#models/equipment_type'
 import FailureReport from '#models/failure_report'
 import Headquarter from '#models/headquarter'
 import Location from '#models/location'
@@ -351,7 +352,7 @@ test.group('Inventory equipment', (group) => {
       .json(equipmentPayload(context))
     const ownEquipmentId = (ownEquipmentResponse.body() as unknown as EquipmentResponse).id
 
-    await client
+    const otherEquipmentResponse = await client
       .post('/api/v1/equipment')
       .loginAs(actor)
       .json({
@@ -362,6 +363,7 @@ test.group('Inventory equipment', (group) => {
         currentResponsibleId: context.secondaryUser.id,
         secondaryResponsibleId: null,
       })
+    const otherEquipmentId = (otherEquipmentResponse.body() as unknown as EquipmentResponse).id
 
     const response = await client.get('/api/v1/equipment').loginAs(context.user)
 
@@ -377,11 +379,25 @@ test.group('Inventory equipment', (group) => {
       .loginAs(context.user)
 
     lifeSheetResponse.assertOk()
+
+    const ownAssignmentsResponse = await client
+      .get(`/api/v1/equipment/${ownEquipmentId}/assignments`)
+      .loginAs(context.user)
+    ownAssignmentsResponse.assertOk()
+
+    const otherAssignmentsResponse = await client
+      .get(`/api/v1/equipment/${otherEquipmentId}/assignments`)
+      .loginAs(context.user)
+    otherAssignmentsResponse.assertNotFound()
   })
 
   test('returns catalogs for equipment forms and filters', async ({ assert, client }) => {
     const context = await createInventoryContext()
     const actor = await createInventoryActor()
+    await EquipmentType.updateOrCreate(
+      { name: 'Laptop' },
+      { name: 'Laptop', description: 'Equipo portatil de prueba', isActive: true }
+    )
     await client.post('/api/v1/equipment').loginAs(actor).json(equipmentPayload(context))
 
     const response = await client.get('/api/v1/equipment/catalogs').loginAs(actor)

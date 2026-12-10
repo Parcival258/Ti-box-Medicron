@@ -123,4 +123,42 @@ test.group('Authentication and authorization', (group) => {
 
     response.assertUnauthorized()
   })
+
+  test('blocks deactivated user sessions on protected routes', async ({ client }) => {
+    const { user } = await createUserWithPermissions(['equipment.view'])
+    user.isActive = false
+    await user.save()
+
+    const response = await client.get('/api/v1/equipment').loginAs(user)
+    response.assertUnauthorized()
+  })
+
+  test('enforces system_logs.manage permission on system logs routes', async ({ client }) => {
+    const { user: basicUser } = await createUserWithPermissions(['equipment.view'])
+    const { user: logManager } = await createUserWithPermissions(['system_logs.manage'])
+
+    const forbidden = await client.get('/api/v1/system-logs/settings').loginAs(basicUser)
+    forbidden.assertForbidden()
+
+    const allowed = await client.get('/api/v1/system-logs/settings').loginAs(logManager)
+    allowed.assertOk()
+  })
+
+  test('allows users.view permission to list users without users.update', async ({ client }) => {
+    const { user: auditor } = await createUserWithPermissions(['users.view'])
+
+    const response = await client.get('/api/v1/users').loginAs(auditor)
+    response.assertOk()
+  })
+
+  test('enforces audit_logs.view permission on audit logs route', async ({ client }) => {
+    const { user: basicUser } = await createUserWithPermissions(['equipment.view'])
+    const { user: auditor } = await createUserWithPermissions(['audit_logs.view'])
+
+    const forbidden = await client.get('/api/v1/audit-logs').loginAs(basicUser)
+    forbidden.assertForbidden()
+
+    const allowed = await client.get('/api/v1/audit-logs').loginAs(auditor)
+    allowed.assertOk()
+  })
 })

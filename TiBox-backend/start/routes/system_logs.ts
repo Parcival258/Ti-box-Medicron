@@ -12,4 +12,5 @@ export default function systemLogRoutes() {
       router.patch('system-logs/settings', [SystemLogsController, 'updateSettings'])
     })
     .use(middleware.auth())
+    .use(middleware.permission({ permissions: ['system_logs.manage'] }))
 }

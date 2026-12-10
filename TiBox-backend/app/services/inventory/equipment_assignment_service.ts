@@ -31,8 +31,8 @@ export class EquipmentAssignmentError extends Error {
 export default class EquipmentAssignmentService {
   private auditService = new AuditService()
 
-  listByEquipment(equipmentId: string) {
-    return this.ensureEquipmentExists(equipmentId).then(() => {
+  listByEquipment(equipmentId: string, visibleToResponsibleId?: string) {
+    return this.ensureEquipmentExists(equipmentId, visibleToResponsibleId).then(() => {
       return EquipmentAssignment.query()
         .where('equipment_id', equipmentId)
         .preload('user')
@@ -167,11 +167,18 @@ export default class EquipmentAssignmentService {
     })
   }
 
-  private async ensureEquipmentExists(equipmentId: string) {
-    const equipment = await Equipment.query()
-      .where('id', equipmentId)
-      .whereNull('deleted_at')
-      .first()
+  private async ensureEquipmentExists(equipmentId: string, visibleToResponsibleId?: string) {
+    const query = Equipment.query().where('id', equipmentId).whereNull('deleted_at')
+
+    if (visibleToResponsibleId) {
+      query.where((builder) => {
+        builder
+          .where('current_responsible_id', visibleToResponsibleId)
+          .orWhere('secondary_responsible_id', visibleToResponsibleId)
+      })
+    }
+
+    const equipment = await query.first()
 
     if (!equipment) {
       throw new EquipmentAssignmentError('Equipment not found', 404)

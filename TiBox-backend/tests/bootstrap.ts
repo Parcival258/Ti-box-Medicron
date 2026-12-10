@@ -11,7 +11,9 @@ import { shieldApiClient } from '@adonisjs/shield/plugins/api_client'
 import type { Registry } from '../.adonisjs/client/registry/schema.d.ts'
 
 const csrfApiClient = () => {
-  ApiClient.setup((request) => request.withCsrfToken())
+  ApiClient.setup((request) => {
+    request.withCsrfToken()
+  })
 }
 
 /**
@@ -36,8 +38,8 @@ export const plugins: Config['plugins'] = [
   apiClient(),
   sessionApiClient(app),
   authApiClient(app),
-  shieldApiClient(),
   csrfApiClient,
+  shieldApiClient(),
 ]
 
 /**

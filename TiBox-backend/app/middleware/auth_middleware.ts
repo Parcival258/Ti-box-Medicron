@@ -15,6 +15,13 @@ export default class AuthMiddleware {
     } = {}
   ) {
     await ctx.auth.authenticateUsing(options.guards)
+
+    const user = ctx.auth.user as { isActive?: boolean; deletedAt?: unknown } | undefined
+    if (user && (!user.isActive || user.deletedAt !== null)) {
+      await ctx.auth.use('web').logout()
+      return ctx.response.unauthorized({ message: 'Account is inactive' })
+    }
+
     return next()
   }
 }

@@ -28,6 +28,9 @@ export interface ApiDefinition {
     resolve: typeof routes['alerts.resolve']
     dismiss: typeof routes['alerts.dismiss']
   }
+  auditLogs: {
+    index: typeof routes['audit_logs.index']
+  }
   chat: {
     chat: {
       users: typeof routes['chat.chat.users']

@@ -18,6 +18,12 @@ type ReadPayload = {
 
 type MessageDeliveryStatus = 'delivered' | 'read' | 'sent'
 
+export class ChatAuthorizationError extends Error {
+  constructor(message: string) {
+    super(message)
+  }
+}
+
 export default class ChatService {
   async listUsers(currentUserId: string) {
     const users = await User.query()
@@ -45,12 +51,15 @@ export default class ChatService {
       })
       .orderByRaw('coalesce(last_message_at, created_at) desc')
 
-    const serialized = await Promise.all(
-      conversations.map(async (conversation) => ({
-        ...this.serializeConversation(conversation, userId),
-        unreadCount: await this.unreadCount(conversation.id, userId),
-      }))
+    const unreadByConversation = await this.unreadCountsByConversation(
+      conversations.map((conversation) => conversation.id),
+      userId
     )
+
+    const serialized = conversations.map((conversation) => ({
+      ...this.serializeConversation(conversation, userId),
+      unreadCount: unreadByConversation.get(conversation.id) ?? 0,
+    }))
 
     return { conversations: serialized }
   }
@@ -305,13 +314,22 @@ export default class ChatService {
   }
 
   async clearMessages(conversationId: string, userId: string) {
-    if (!(await this.isParticipant(conversationId, userId))) {
+    const conversation = await ChatConversation.query()
+      .where('id', conversationId)
+      .preload('participants')
+      .first()
+
+    const actor = conversation?.participants.find((participant) => participant.userId === userId)
+    if (!conversation || !actor) {
       return null
     }
 
-    const conversation = await ChatConversation.find(conversationId)
-    if (!conversation) {
-      return null
+    if (
+      conversation.type === 'group' &&
+      actor.role !== 'owner' &&
+      conversation.createdBy !== userId
+    ) {
+      throw new ChatAuthorizationError('Solo el creador del grupo puede vaciar los mensajes')
     }
 
     const now = DateTime.local()
@@ -340,16 +358,25 @@ export default class ChatService {
       .preload('participants')
       .first()
 
-    if (
-      !conversation ||
-      !conversation.participants.some((participant) => participant.userId === userId)
-    ) {
+    const actor = conversation?.participants.find((participant) => participant.userId === userId)
+    if (!conversation || !actor) {
       return false
+    }
+
+    if (
+      conversation.type === 'group' &&
+      actor.role !== 'owner' &&
+      conversation.createdBy !== userId
+    ) {
+      throw new ChatAuthorizationError('Solo el creador del grupo puede eliminar la conversacion')
     }
 
     const participantIds = conversation.participants.map((participant) => participant.userId)
     await conversation.delete()
-    realtimeService.emitChatConversationUpdated({ deleted: true, id: conversationId }, participantIds)
+    realtimeService.emitChatConversationUpdated(
+      { deleted: true, id: conversationId },
+      participantIds
+    )
 
     return true
   }
@@ -405,6 +432,35 @@ export default class ChatService {
         )
       })
     )
+  }
+
+  private async unreadCountsByConversation(conversationIds: string[], userId: string) {
+    const counts = new Map<string, number>()
+
+    if (conversationIds.length === 0) {
+      return counts
+    }
+
+    const placeholders = conversationIds.map(() => '?').join(', ')
+    const result = await db.rawQuery(
+      `
+      select m.conversation_id, count(*)::int as total
+      from chat_messages m
+      left join chat_message_reads r on r.message_id = m.id and r.user_id = ?
+      where m.conversation_id in (${placeholders})
+        and m.sender_id <> ?
+        and m.deleted_at is null
+        and r.read_at is null
+      group by m.conversation_id
+      `,
+      [userId, ...conversationIds, userId]
+    )
+
+    for (const row of result.rows as Array<{ conversation_id: string; total: number | string }>) {
+      counts.set(row.conversation_id, Number(row.total ?? 0))
+    }
+
+    return counts
   }
 
   private async unreadCount(conversationId: string, userId: string) {

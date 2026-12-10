@@ -1,6 +1,5 @@
 import type Alert from '#models/alert'
 import RealtimeTokenService from '#services/realtime/realtime_token_service'
-import env from '#start/env'
 import type { Server as NodeHttpServer } from 'node:http'
 import { Server, type Socket } from 'socket.io'
 
@@ -59,12 +58,28 @@ class RealtimeService {
     this.io = new Server(server, {
       cors: {
         credentials: true,
-        origin: this.allowedOrigins(),
+        origin: (origin, callback) => {
+          if (!origin) {
+            callback(null, true)
+            return
+          }
+
+          import('#config/cors')
+            .then(({ isAllowedOrigin }) => {
+              if (isAllowedOrigin(origin)) {
+                callback(null, true)
+                return
+              }
+
+              callback(new Error('Origin not allowed by CORS'))
+            })
+            .catch(() => callback(new Error('Origin validation failed')))
+        },
       },
       path: '/realtime',
     })
 
-    this.io.use((socket, next) => {
+    this.io.use(async (socket, next) => {
       const payload = this.tokenService.verify(this.handshakeToken(socket))
 
       if (!payload) {
@@ -72,12 +87,28 @@ class RealtimeService {
         return
       }
 
+      const { default: User } = await import('#models/user')
+      const activeUser = await User.query()
+        .where('id', payload.userId)
+        .where('is_active', true)
+        .whereNull('deleted_at')
+        .preload('role', (roleQuery) => roleQuery.preload('permissions'))
+        .first()
+
+      if (!activeUser) {
+        next(new Error('Unauthorized realtime connection'))
+        return
+      }
+
+      const permissions = activeUser.role?.permissions.map((permission) => permission.slug) ?? []
+      const roleSlug = activeUser.role?.slug ?? null
+
       socket.data.user = {
-        canManageAlerts: payload.permissions.includes('alerts.manage'),
-        canManageLoanRequests: payload.permissions.includes('equipment.assign'),
-        permissions: payload.permissions,
-        roleSlug: payload.roleSlug,
-        userId: payload.userId,
+        canManageAlerts: permissions.includes('alerts.manage'),
+        canManageLoanRequests: permissions.includes('equipment.assign'),
+        permissions,
+        roleSlug,
+        userId: activeUser.id,
       } satisfies RealtimeUser
 
       next()
@@ -163,7 +194,11 @@ class RealtimeService {
     })
   }
 
-  emitEquipmentLoanUpdated(payload: EquipmentLoanPayload, participantIds: string[], notifyManagers = true) {
+  emitEquipmentLoanUpdated(
+    payload: EquipmentLoanPayload,
+    participantIds: string[],
+    notifyManagers = true
+  ) {
     if (!this.io) {
       return
     }
@@ -181,16 +216,6 @@ class RealtimeService {
   private handshakeToken(socket: Socket) {
     const token = socket.handshake.auth?.token
     return typeof token === 'string' ? token : undefined
-  }
-
-  private allowedOrigins() {
-    const configuredOrigins = env
-      .get('CORS_ORIGIN')
-      ?.split(',')
-      .map((origin) => origin.trim())
-      .filter(Boolean)
-
-    return configuredOrigins?.length ? configuredOrigins : true
   }
 }
 

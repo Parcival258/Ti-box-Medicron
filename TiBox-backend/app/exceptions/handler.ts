@@ -16,6 +16,10 @@ export default class HttpExceptionHandler extends ExceptionHandler {
    * response to the client
    */
   async handle(error: unknown, ctx: HttpContext) {
+    if (error && typeof error === 'object' && 'code' in error && error.code === '22P02') {
+      return ctx.response.badRequest({ message: 'Invalid identifier format' })
+    }
+
     return super.handle(error, ctx)
   }
 

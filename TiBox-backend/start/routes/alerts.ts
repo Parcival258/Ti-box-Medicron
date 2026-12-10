@@ -20,7 +20,12 @@ export default function alertRoutes() {
         .as('run')
       router
         .patch(':id/acknowledge', [AlertsController, 'acknowledge'])
-        .use(middleware.permission({ permissions: ['alerts.view'] }))
+        .use(
+          middleware.permission({
+            mode: 'any',
+            permissions: ['alerts.manage', 'failure_reports.manage'],
+          })
+        )
         .as('acknowledge')
       router
         .patch(':id/assign', [AlertsController, 'assign'])
@@ -28,11 +33,21 @@ export default function alertRoutes() {
         .as('assign')
       router
         .patch(':id/self-assign', [AlertsController, 'selfAssign'])
-        .use(middleware.permission({ permissions: ['alerts.view'] }))
+        .use(
+          middleware.permission({
+            mode: 'any',
+            permissions: ['alerts.manage', 'failure_reports.manage'],
+          })
+        )
         .as('self_assign')
       router
         .patch(':id/note', [AlertsController, 'addNote'])
-        .use(middleware.permission({ permissions: ['alerts.view'] }))
+        .use(
+          middleware.permission({
+            mode: 'any',
+            permissions: ['alerts.manage', 'failure_reports.manage'],
+          })
+        )
         .as('note')
       router
         .patch(':id/resolve', [AlertsController, 'resolve'])
@@ -40,7 +55,12 @@ export default function alertRoutes() {
         .as('resolve')
       router
         .patch(':id/dismiss', [AlertsController, 'dismiss'])
-        .use(middleware.permission({ permissions: ['alerts.view'] }))
+        .use(
+          middleware.permission({
+            mode: 'any',
+            permissions: ['alerts.manage', 'failure_reports.manage'],
+          })
+        )
         .as('dismiss')
     })
     .prefix('alerts')

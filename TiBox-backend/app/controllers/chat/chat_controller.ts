@@ -1,4 +1,4 @@
-import ChatService from '#services/chat/chat_service'
+import ChatService, { ChatAuthorizationError } from '#services/chat/chat_service'
 import {
   createChatMessageValidator,
   createDirectConversationValidator,
@@ -90,22 +90,38 @@ export default class ChatController {
   }
 
   async clearMessages({ auth, params, response }: HttpContext) {
-    const result = await this.chatService.clearMessages(params.id, auth.getUserOrFail().id)
+    try {
+      const result = await this.chatService.clearMessages(params.id, auth.getUserOrFail().id)
 
-    if (!result) {
-      return response.notFound({ message: 'Conversacion no encontrada' })
+      if (!result) {
+        return response.notFound({ message: 'Conversacion no encontrada' })
+      }
+
+      return result
+    } catch (error) {
+      if (error instanceof ChatAuthorizationError) {
+        return response.forbidden({ message: error.message })
+      }
+
+      throw error
     }
-
-    return result
   }
 
   async deleteConversation({ auth, params, response }: HttpContext) {
-    const deleted = await this.chatService.deleteConversation(params.id, auth.getUserOrFail().id)
+    try {
+      const deleted = await this.chatService.deleteConversation(params.id, auth.getUserOrFail().id)
 
-    if (!deleted) {
-      return response.notFound({ message: 'Conversacion no encontrada' })
+      if (!deleted) {
+        return response.notFound({ message: 'Conversacion no encontrada' })
+      }
+
+      return response.noContent()
+    } catch (error) {
+      if (error instanceof ChatAuthorizationError) {
+        return response.forbidden({ message: error.message })
+      }
+
+      throw error
     }
-
-    return response.noContent()
   }
 }

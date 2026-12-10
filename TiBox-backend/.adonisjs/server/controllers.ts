@@ -39,6 +39,7 @@ export const controllers = {
     Locations: () => import('#controllers/settings/locations_controller'),
   },
   system: {
+    AuditLogs: () => import('#controllers/system/audit_logs_controller'),
     SystemLogs: () => import('#controllers/system/system_logs_controller'),
   },
   users: {

@@ -8,10 +8,10 @@ export default function userRoutes() {
     .group(() => {
       router
         .get('users', [UsersController, 'index'])
-        .use(middleware.permission({ permissions: ['users.update'] }))
+        .use(middleware.permission({ mode: 'any', permissions: ['users.view', 'users.update'] }))
       router
         .get('users/roles', [UsersController, 'roles'])
-        .use(middleware.permission({ permissions: ['users.update'] }))
+        .use(middleware.permission({ mode: 'any', permissions: ['users.view', 'users.update'] }))
       router
         .post('users', [UsersController, 'store'])
         .use(middleware.permission({ permissions: ['users.create'] }))

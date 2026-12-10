@@ -3,6 +3,10 @@ import MaintenanceRecord from '#models/maintenance_record'
 import AuditService, { type AuditContext } from '#services/audit/audit_service'
 import AttachmentStorageService from '#services/storage/attachment_storage_service'
 import { AttachmentStorageError } from '#services/storage/attachment_storage'
+import {
+  hasValidAttachmentSignature,
+  sanitizeAttachmentFileName,
+} from '#services/storage/file_signature_validator'
 import type { MultipartFile } from '@adonisjs/bodyparser'
 
 type UploadMaintenanceRecordAttachmentPayload = {
@@ -38,6 +42,13 @@ export default class MaintenanceRecordAttachmentService {
   async upload(recordId: string, payload: UploadMaintenanceRecordAttachmentPayload) {
     await this.ensureRecordExists(recordId)
 
+    if (!(await hasValidAttachmentSignature(payload.file))) {
+      throw new MaintenanceRecordAttachmentError(
+        'El contenido del archivo no coincide con una extension permitida',
+        422
+      )
+    }
+
     const storageKey = await this.storage.save(payload.file, 'maintenance-records', recordId)
     let attachment: Attachment
 
@@ -45,7 +56,7 @@ export default class MaintenanceRecordAttachmentService {
       attachment = await Attachment.create({
         entityType: 'maintenance_record',
         entityId: recordId,
-        fileName: payload.file.clientName,
+        fileName: sanitizeAttachmentFileName(payload.file.clientName),
         filePath: storageKey,
         mimeType: this.getMimeType(payload.file),
         maintenanceStage: payload.stage ?? null,

@@ -34,6 +34,19 @@ type AlertCandidate = {
   type: string
 }
 
+export class AlertAuthorizationError extends Error {
+  constructor(
+    message: string,
+    public status = 403
+  ) {
+    super(message)
+  }
+}
+
+type AlertActionOptions = {
+  canManageAlerts?: boolean
+}
+
 export default class AlertService {
   private auditService = new AuditService()
   private deliveryService = new AlertDeliveryService()
@@ -183,11 +196,19 @@ export default class AlertService {
     )
   }
 
-  async acknowledge(id: string, audit?: AuditContext) {
+  async acknowledge(id: string, audit?: AuditContext, options?: AlertActionOptions) {
     const alert = await Alert.find(id)
 
     if (!alert) {
       return null
+    }
+
+    if (
+      !options?.canManageAlerts &&
+      alert.assignedTo !== audit?.userId &&
+      !(alert.assignedTo === null && alert.type === 'damaged_equipment_reported')
+    ) {
+      throw new AlertAuthorizationError('No tienes permiso para reconocer esta alerta')
     }
 
     const oldValues = { ...alert.$attributes }
@@ -244,19 +265,39 @@ export default class AlertService {
     return alert
   }
 
-  selfAssign(id: string, audit?: AuditContext) {
+  async selfAssign(id: string, audit?: AuditContext, options?: AlertActionOptions) {
     if (!audit?.userId) {
       return null
+    }
+
+    const alert = await Alert.find(id)
+
+    if (!alert) {
+      return null
+    }
+
+    if (!options?.canManageAlerts) {
+      if (alert.type !== 'damaged_equipment_reported') {
+        throw new AlertAuthorizationError('Solo puedes tomar alertas de fallas reportadas')
+      }
+
+      if (alert.assignedTo && alert.assignedTo !== audit.userId) {
+        throw new AlertAuthorizationError('La alerta ya esta asignada a otro usuario', 409)
+      }
     }
 
     return this.assign(id, audit.userId, audit)
   }
 
-  async addNote(id: string, note: string, audit?: AuditContext) {
+  async addNote(id: string, note: string, audit?: AuditContext, options?: AlertActionOptions) {
     const alert = await Alert.find(id)
 
     if (!alert) {
       return null
+    }
+
+    if (!options?.canManageAlerts && alert.assignedTo !== audit?.userId) {
+      throw new AlertAuthorizationError('Solo puedes agregar notas a tus casos asignados')
     }
 
     const oldValues = { ...alert.$attributes }
@@ -321,11 +362,17 @@ export default class AlertService {
     return alert
   }
 
-  async dismiss(id: string, audit?: AuditContext) {
+  async dismiss(id: string, audit?: AuditContext, options?: AlertActionOptions) {
     const alert = await Alert.find(id)
 
     if (!alert) {
       return null
+    }
+
+    if (!options?.canManageAlerts) {
+      if (alert.assignedTo !== audit?.userId || alert.status !== 'resolved') {
+        throw new AlertAuthorizationError('Solo puedes quitar alertas resueltas asignadas a ti')
+      }
     }
 
     const oldValues = { ...alert.$attributes }

@@ -179,7 +179,8 @@ test.group('Alerts', (group) => {
     client,
   }) => {
     const manager = await createActor(['alerts.view', 'alerts.manage'])
-    const technician = await createActor(['alerts.view'])
+    const technician = await createActor(['alerts.view', 'failure_reports.manage'])
+    const viewerOnly = await createActor(['alerts.view'])
     const { equipment } = await createAlertContext()
 
     const runResponse = await client.post('/api/v1/alerts/run').loginAs(manager).json({
@@ -218,6 +219,16 @@ test.group('Alerts', (group) => {
       channels: ['internal'],
     })
 
+    const viewerSelfAssign = await client
+      .patch(`/api/v1/alerts/${unassignedAlert.id}/self-assign`)
+      .loginAs(viewerOnly)
+    viewerSelfAssign.assertForbidden()
+
+    const viewerDismiss = await client
+      .patch(`/api/v1/alerts/${unassignedAlert.id}/dismiss`)
+      .loginAs(viewerOnly)
+    viewerDismiss.assertForbidden()
+
     const selfAssignResponse = await client
       .patch(`/api/v1/alerts/${unassignedAlert.id}/self-assign`)
       .loginAs(technician)
@@ -240,6 +251,13 @@ test.group('Alerts', (group) => {
     assert.isArray(notes)
     assert.equal(notes?.[0]?.note, 'Pendiente de repuesto para cerrar el caso.')
 
+    const openDismissResponse = await client
+      .patch(`/api/v1/alerts/${unassignedAlert.id}/dismiss`)
+      .loginAs(technician)
+    openDismissResponse.assertForbidden()
+
+    await client.patch(`/api/v1/alerts/${unassignedAlert.id}/resolve`).loginAs(manager)
+
     const dismissResponse = await client
       .patch(`/api/v1/alerts/${unassignedAlert.id}/dismiss`)
       .loginAs(technician)
@@ -251,10 +269,13 @@ test.group('Alerts', (group) => {
     })
   })
 
-  test('issues realtime tokens only to alert viewers', async ({ assert, client }) => {
+  test('issues realtime tokens scoped to authenticated user permissions', async ({ assert, client }) => {
     const viewer = await createActor(['alerts.view'])
     const reporter = await createActor(['failure_reports.view'])
     const restrictedUser = await createActor([])
+
+    const unauthenticatedResponse = await client.post('/api/v1/realtime/token')
+    unauthenticatedResponse.assertUnauthorized()
 
     const tokenResponse = await client.post('/api/v1/realtime/token').loginAs(viewer)
 
@@ -274,8 +295,13 @@ test.group('Alerts', (group) => {
     assert.equal(reporterPayload?.userId, reporter.id)
     assert.include(reporterPayload?.permissions, 'failure_reports.view')
 
-    const forbiddenResponse = await client.post('/api/v1/realtime/token').loginAs(restrictedUser)
+    const restrictedResponse = await client.post('/api/v1/realtime/token').loginAs(restrictedUser)
 
-    forbiddenResponse.assertForbidden()
+    restrictedResponse.assertOk()
+    const restrictedToken = (restrictedResponse.body() as { data: { token: string } }).data.token
+    const restrictedPayload = new RealtimeTokenService().verify(restrictedToken)
+
+    assert.equal(restrictedPayload?.userId, restrictedUser.id)
+    assert.isEmpty(restrictedPayload?.permissions ?? [])
   })
 })

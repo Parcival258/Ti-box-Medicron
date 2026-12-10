@@ -18,6 +18,7 @@ export type ScannedRoutes = {
     'alerts.note': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'alerts.resolve': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'alerts.dismiss': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'audit_logs.index': { paramsTuple?: []; params?: {} }
     'chat.chat.users': { paramsTuple?: []; params?: {} }
     'chat.chat.conversations': { paramsTuple?: []; params?: {} }
     'chat.chat.create_direct': { paramsTuple?: []; params?: {} }
@@ -122,6 +123,7 @@ export type ScannedRoutes = {
     'profile.show': { paramsTuple?: []; params?: {} }
     'alerts.catalogs': { paramsTuple?: []; params?: {} }
     'alerts.index': { paramsTuple?: []; params?: {} }
+    'audit_logs.index': { paramsTuple?: []; params?: {} }
     'chat.chat.users': { paramsTuple?: []; params?: {} }
     'chat.chat.conversations': { paramsTuple?: []; params?: {} }
     'chat.chat.messages': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -162,6 +164,7 @@ export type ScannedRoutes = {
     'profile.show': { paramsTuple?: []; params?: {} }
     'alerts.catalogs': { paramsTuple?: []; params?: {} }
     'alerts.index': { paramsTuple?: []; params?: {} }
+    'audit_logs.index': { paramsTuple?: []; params?: {} }
     'chat.chat.users': { paramsTuple?: []; params?: {} }
     'chat.chat.conversations': { paramsTuple?: []; params?: {} }
     'chat.chat.messages': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }

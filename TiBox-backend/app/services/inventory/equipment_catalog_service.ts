@@ -6,8 +6,14 @@ import User from '#models/user'
 import { equipmentStatuses, ownershipTypes } from '#validators/equipment'
 import db from '@adonisjs/lucid/services/db'
 
+type EquipmentCatalogOptions = {
+  includeUserDirectory?: boolean
+}
+
 export default class EquipmentCatalogService {
-  async getCatalogs() {
+  async getCatalogs(options: EquipmentCatalogOptions = {}) {
+    const includeUserDirectory = options.includeUserDirectory ?? true
+
     const [types, brands, headquarters, locations, responsibles, technicians] = await Promise.all([
       this.getEquipmentTypes(),
       this.distinctEquipmentValues('brand'),
@@ -20,19 +26,23 @@ export default class EquipmentCatalogService {
         .preload('headquarter')
         .orderBy('area', 'asc')
         .select(['id', 'headquarter_id', 'floor', 'area', 'office']),
-      User.query()
-        .where('is_active', true)
-        .whereNull('deleted_at')
-        .orderBy('name', 'asc')
-        .select(['id', 'name', 'email', 'job_title', 'department']),
-      User.query()
-        .where('is_active', true)
-        .whereNull('deleted_at')
-        .whereHas('role', (roleQuery) => {
-          roleQuery.where('slug', 'maintenance_technician')
-        })
-        .orderBy('name', 'asc')
-        .select(['id', 'name', 'email', 'job_title', 'department']),
+      includeUserDirectory
+        ? User.query()
+            .where('is_active', true)
+            .whereNull('deleted_at')
+            .orderBy('name', 'asc')
+            .select(['id', 'name', 'email', 'job_title', 'department'])
+        : Promise.resolve([]),
+      includeUserDirectory
+        ? User.query()
+            .where('is_active', true)
+            .whereNull('deleted_at')
+            .whereHas('role', (roleQuery) => {
+              roleQuery.where('slug', 'maintenance_technician')
+            })
+            .orderBy('name', 'asc')
+            .select(['id', 'name', 'email', 'job_title', 'department'])
+        : Promise.resolve([]),
     ])
 
     return {

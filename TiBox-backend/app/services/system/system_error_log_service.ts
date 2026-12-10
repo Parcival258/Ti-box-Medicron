@@ -2,12 +2,23 @@ import app from '@adonisjs/core/services/app'
 import type { HttpContext } from '@adonisjs/core/http'
 import { randomUUID } from 'node:crypto'
 import { constants } from 'node:fs'
-import { access, mkdir, open, readFile, stat, appendFile, writeFile } from 'node:fs/promises'
-import { dirname } from 'node:path'
+import {
+  access,
+  mkdir,
+  open,
+  readFile,
+  rename,
+  stat,
+  appendFile,
+  writeFile,
+} from 'node:fs/promises'
+import { basename, dirname } from 'node:path'
 
 const logFilePath = app.makePath('storage/logs/system-errors.log')
+const rotatedLogFilePath = app.makePath('storage/logs/system-errors.log.1')
 const settingsFilePath = app.makePath('storage/logs/system-errors.settings.json')
 const maxReadBytes = 512 * 1024
+const maxLogFileBytes = 5 * 1024 * 1024
 
 type ErrorLogEntry = {
   id: string
@@ -49,16 +60,18 @@ export default class SystemErrorLogService {
             : 'Unknown system error',
       method: ctx?.request.method(),
       name: error instanceof Error ? error.name : undefined,
-      path: ctx?.request.url(true),
-      stack: error instanceof Error ? error.stack : undefined,
-      status: typeof errorValue(error, 'status') === 'number'
-        ? errorValue(error, 'status') as number
-        : undefined,
+      path: ctx?.request.url(false),
+      stack: !app.inProduction && error instanceof Error ? error.stack : undefined,
+      status:
+        typeof errorValue(error, 'status') === 'number'
+          ? (errorValue(error, 'status') as number)
+          : undefined,
       timestamp: new Date().toISOString(),
       userId: ctx?.auth.user?.id ?? null,
     }
 
     await this.ensureDirectory()
+    await this.rotateIfNeeded()
     await appendFile(logFilePath, `${JSON.stringify(entry)}\n`, 'utf8')
   }
 
@@ -114,14 +127,14 @@ export default class SystemErrorLogService {
 
       return {
         exists: true,
-        path: logFilePath,
+        path: basename(logFilePath),
         size: details.size,
         updatedAt: details.mtime.toISOString(),
       }
     } catch {
       return {
         exists: false,
-        path: logFilePath,
+        path: basename(logFilePath),
         size: 0,
         updatedAt: null,
       }
@@ -145,7 +158,11 @@ export default class SystemErrorLogService {
 
   async updateSettings(settings: { enabled: boolean }) {
     await this.ensureDirectory()
-    await writeFile(settingsFilePath, JSON.stringify({ enabled: settings.enabled }, null, 2), 'utf8')
+    await writeFile(
+      settingsFilePath,
+      JSON.stringify({ enabled: settings.enabled }, null, 2),
+      'utf8'
+    )
 
     return this.settings()
   }
@@ -165,11 +182,20 @@ export default class SystemErrorLogService {
       const content = buffer.toString('utf8')
       const firstLineBreak = content.indexOf('\n')
 
-      return start > 0 && firstLineBreak >= 0
-        ? content.slice(firstLineBreak + 1)
-        : content
+      return start > 0 && firstLineBreak >= 0 ? content.slice(firstLineBreak + 1) : content
     } finally {
       await file.close()
+    }
+  }
+
+  private async rotateIfNeeded() {
+    try {
+      const details = await stat(logFilePath)
+      if (details.size >= maxLogFileBytes) {
+        await rename(logFilePath, rotatedLogFilePath)
+      }
+    } catch {
+      // File may not exist yet; appendFile will create it.
     }
   }
 

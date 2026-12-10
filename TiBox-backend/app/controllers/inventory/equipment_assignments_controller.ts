@@ -10,9 +10,12 @@ import type { HttpContext } from '@adonisjs/core/http'
 export default class EquipmentAssignmentsController {
   private assignmentService = new EquipmentAssignmentService()
 
-  async index({ params, response }: HttpContext) {
+  async index({ auth, params, response }: HttpContext) {
     try {
-      return await this.assignmentService.listByEquipment(params.equipment_id)
+      return await this.assignmentService.listByEquipment(
+        params.equipment_id,
+        await this.visibleToResponsibleId({ auth })
+      )
     } catch (error) {
       if (error instanceof EquipmentAssignmentError) {
         return response.status(error.status).send({ message: error.message })
@@ -66,5 +69,13 @@ export default class EquipmentAssignmentsController {
       ipAddress: request.ip(),
       userAgent: request.header('user-agent') ?? null,
     }
+  }
+
+  private async visibleToResponsibleId({ auth }: Pick<HttpContext, 'auth'>) {
+    const user = auth.getUserOrFail()
+
+    await user.load('role')
+
+    return user.role?.slug === 'user' ? user.id : undefined
   }
 }

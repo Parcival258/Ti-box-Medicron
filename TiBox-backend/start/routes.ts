@@ -2,6 +2,7 @@ import router from '@adonisjs/core/services/router'
 import db from '@adonisjs/lucid/services/db'
 import authRoutes from '#start/routes/auth'
 import alertRoutes from '#start/routes/alerts'
+import auditLogRoutes from '#start/routes/audit_logs'
 import chatRoutes from '#start/routes/chat'
 import dashboardRoutes from '#start/routes/dashboard'
 import inventoryRoutes from '#start/routes/inventory'
@@ -27,6 +28,7 @@ router
   .group(() => {
     authRoutes()
     alertRoutes()
+    auditLogRoutes()
     chatRoutes()
     dashboardRoutes()
     realtimeRoutes()
