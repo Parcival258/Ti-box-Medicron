@@ -1,7 +1,7 @@
 import app from '@adonisjs/core/services/app'
 import type { MultipartFile } from '@adonisjs/bodyparser'
 import { dirname, isAbsolute, relative, resolve, sep } from 'node:path'
-import { unlink } from 'node:fs/promises'
+import { mkdir, unlink, writeFile } from 'node:fs/promises'
 import {
   AttachmentStorageError,
   type AttachmentStorageDriver,
@@ -25,6 +25,12 @@ export default class LocalAttachmentStorage implements AttachmentStorageDriver {
     if (!file.filePath) {
       throw new AttachmentStorageError('Attachment could not be stored')
     }
+  }
+
+  async saveBuffer(buffer: Buffer, key: string) {
+    const destination = this.resolvePath(key)
+    await mkdir(dirname(destination), { recursive: true })
+    await writeFile(destination, buffer)
   }
 
   async delete(key: string) {

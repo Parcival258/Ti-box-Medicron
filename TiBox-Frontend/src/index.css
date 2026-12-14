@@ -293,3 +293,32 @@ html[data-theme='light'] input::placeholder,
 html[data-theme='light'] textarea::placeholder {
   color: #94a3b8;
 }
+
+@media print {
+  .app-sidebar,
+  .no-print,
+  .voice-capture-fab {
+    display: none !important;
+  }
+
+  body,
+  main,
+  .app-shell {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    display: block !important;
+  }
+
+  .print-surface {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    border-color: #cbd5e1 !important;
+    box-shadow: none !important;
+  }
+
+  .print-surface * {
+    color: #0f172a !important;
+  }
+}

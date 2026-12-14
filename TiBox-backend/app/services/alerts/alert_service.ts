@@ -2,6 +2,7 @@ import Alert, { type AlertSeverity } from '#models/alert'
 import Equipment from '#models/equipment'
 import EquipmentLoan from '#models/equipment_loan'
 import FailureReport from '#models/failure_report'
+import MaintenanceRecord from '#models/maintenance_record'
 import MaintenanceSchedule from '#models/maintenance_schedule'
 import User from '#models/user'
 import AuditService, { type AuditContext } from '#services/audit/audit_service'
@@ -106,6 +107,7 @@ export default class AlertService {
         { label: 'Garantia proxima a vencer', value: 'warranty_expiring' },
         { label: 'Arriendo proximo a renovar', value: 'lease_expiring' },
         { label: 'Mantenimiento programado manana', value: 'maintenance_tomorrow' },
+        { label: 'Mantenimiento programado vencido', value: 'maintenance_schedule_overdue' },
         { label: 'Falla reportada en equipo', value: 'damaged_equipment_reported' },
         { label: 'Solicitud de prestamo', value: 'equipment_loan_requested' },
         { label: 'Prestamo de equipo vencido', value: 'equipment_loan_overdue' },
@@ -119,6 +121,7 @@ export default class AlertService {
       ...(await this.findWarrantyExpiring(referenceDate)),
       ...(await this.findLeaseExpiring(referenceDate)),
       ...(await this.findMaintenanceTomorrow(referenceDate)),
+      ...(await this.findOverdueMaintenanceSchedules(referenceDate)),
       ...(await this.findDamagedEquipmentReports()),
       ...(await this.findOverdueEquipmentLoans(referenceDate)),
     ]
@@ -534,6 +537,47 @@ export default class AlertService {
       severity: 'high' as const,
       title: 'Mantenimiento programado manana',
       type: 'maintenance_tomorrow',
+    }))
+  }
+
+  private async findOverdueMaintenanceSchedules(referenceDate: DateTime) {
+    const today = referenceDate.toSQLDate()!
+    const schedules = await MaintenanceSchedule.query()
+      .whereIn('status', ['scheduled', 'pending', 'rescheduled', 'overdue'])
+      .where('scheduled_for', '<', today)
+      .preload('equipment')
+      .preload('assignedTechnician')
+
+    const toMarkOverdue = schedules.filter((schedule) => schedule.status !== 'overdue')
+
+    await Promise.all(
+      toMarkOverdue.map(async (schedule) => {
+        schedule.status = 'overdue'
+        await schedule.save()
+
+        await MaintenanceRecord.query()
+          .where('maintenance_schedule_id', schedule.id)
+          .whereIn('status', ['scheduled', 'pending', 'rescheduled'])
+          .update({ status: 'overdue' })
+      })
+    )
+
+    return schedules.map((schedule) => ({
+      alertKey: `maintenance_schedule_overdue:${schedule.id}`,
+      assignedTo: schedule.assignedTechnicianId,
+      channels: this.channelsFor(schedule.assignedTechnician?.email),
+      dueAt: schedule.scheduledFor,
+      entityId: schedule.id,
+      entityType: 'maintenance_schedule',
+      equipmentId: schedule.equipmentId,
+      message: `El mantenimiento del equipo ${schedule.equipment.internalCode} vencio el ${schedule.scheduledFor.toISODate()}.`,
+      metadata: {
+        maintenanceType: schedule.maintenanceType,
+        scheduledFor: schedule.scheduledFor,
+      },
+      severity: 'high' as const,
+      title: 'Mantenimiento programado vencido',
+      type: 'maintenance_schedule_overdue',
     }))
   }
 

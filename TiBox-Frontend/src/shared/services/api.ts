@@ -208,6 +208,25 @@ async function patchJson<T>(path: string, body?: unknown): Promise<T> {
   return response.json()
 }
 
+async function putJson<T>(path: string, body?: unknown): Promise<T> {
+  const response = await requestWithRecovery(
+    path,
+    () => ({
+      method: 'PUT',
+      credentials: 'include',
+      headers: jsonHeaders(),
+      body: body ? JSON.stringify(body) : undefined,
+    }),
+    true,
+  )
+
+  if (!response.ok) {
+    throw await apiError(response)
+  }
+
+  return response.json()
+}
+
 async function deleteJson(path: string): Promise<void> {
   const response = await requestWithRecovery(
     path,
@@ -257,6 +276,32 @@ async function apiError(response: Response) {
       typeof details.message === 'string'
     ) {
       message = details.message
+    } else if (
+      details &&
+      typeof details === 'object' &&
+      'errors' in details &&
+      Array.isArray(details.errors) &&
+      details.errors[0] &&
+      typeof details.errors[0] === 'object' &&
+      'message' in details.errors[0] &&
+      typeof details.errors[0].message === 'string'
+    ) {
+      message = details.errors[0].message
+    } else if (
+      details &&
+      typeof details === 'object' &&
+      'errors' in details &&
+      details.errors &&
+      typeof details.errors === 'object' &&
+      !Array.isArray(details.errors)
+    ) {
+      const firstDictionaryMessage = Object.values(details.errors)
+        .flatMap((value) => (Array.isArray(value) ? value : [value]))
+        .find((value): value is string => typeof value === 'string' && value.trim().length > 0)
+
+      if (firstDictionaryMessage) {
+        message = firstDictionaryMessage
+      }
     }
   } catch {
     message = response.statusText || message
@@ -265,4 +310,4 @@ async function apiError(response: Response) {
   return new ApiError(response.status, message, details)
 }
 
-export { buildUrl, deleteJson, getJson, patchJson, postForm, postJson, refreshCsrfToken, resolveServiceUrl }
+export { buildUrl, deleteJson, getJson, patchJson, postForm, postJson, putJson, refreshCsrfToken, resolveServiceUrl }

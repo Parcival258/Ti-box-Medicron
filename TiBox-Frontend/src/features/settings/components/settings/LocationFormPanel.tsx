@@ -12,6 +12,7 @@ import type { LocationForm } from '../../pages/settingsForms'
 
 type LocationFormPanelProps = {
   activeHeadquarterId: string
+  errorMessage?: string | null
   form: LocationForm
   headquarters: Headquarter[]
   isEditing: boolean
@@ -23,6 +24,7 @@ type LocationFormPanelProps = {
 
 export function LocationFormPanel({
   activeHeadquarterId,
+  errorMessage,
   form,
   headquarters,
   isEditing,
@@ -43,9 +45,9 @@ export function LocationFormPanel({
             value: headquarter.id,
           }))}
         />
-        <Input label="Piso" value={form.floor} onChange={(value) => onFieldChange('floor', value)} />
-        <Input label="Area" value={form.area} onChange={(value) => onFieldChange('area', value)} />
-        <Input label="Oficina" value={form.office} onChange={(value) => onFieldChange('office', value)} />
+        <Input label="Piso" maxLength={50} value={form.floor} onChange={(value) => onFieldChange('floor', value)} />
+        <Input label="Area" maxLength={120} value={form.area} onChange={(value) => onFieldChange('area', value)} />
+        <Input label="Oficina" maxLength={120} value={form.office} onChange={(value) => onFieldChange('office', value)} />
         <div className="lg:col-span-2">
           <Textarea
             label="Descripcion"
@@ -53,6 +55,11 @@ export function LocationFormPanel({
             onChange={(value) => onFieldChange('description', value)}
           />
         </div>
+        {errorMessage && (
+          <p className="rounded-md border border-red-900 bg-red-950/30 px-3 py-2 text-sm text-red-200 lg:col-span-2">
+            {errorMessage}
+          </p>
+        )}
         <Checkbox
           checked={form.isActive}
           label="Ubicacion activa"

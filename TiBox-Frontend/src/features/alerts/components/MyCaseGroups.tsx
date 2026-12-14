@@ -3,22 +3,26 @@ import { formatDate } from '@/shared/utils/dateFormat'
 
 type CaseGroupProps = {
   alerts: Alert[]
+  canCreateMaintenance?: boolean
   emptyText: string
   notes: Record<string, string>
   onAddNote: (alertId: string, note: string) => void
   onChangeNote: (alertId: string, note: string) => void
   onClearNote: (alertId: string) => void
+  onCreateCorrectiveFromAlert?: (alert: Alert) => Promise<void>
   onResolveCase: (alert: Alert) => void
   title: string
 }
 
 export function CaseGroup({
   alerts,
+  canCreateMaintenance,
   emptyText,
   notes,
   onAddNote,
   onChangeNote,
   onClearNote,
+  onCreateCorrectiveFromAlert,
   onResolveCase,
   title,
 }: CaseGroupProps) {
@@ -69,6 +73,19 @@ export function CaseGroup({
                   >
                     Cerrar caso
                   </button>
+                  {canCreateMaintenance &&
+                    onCreateCorrectiveFromAlert &&
+                    alert.entityType === 'failure_report' && (
+                      <button
+                        className="rounded-md border border-cyan-700 px-3 py-1.5 text-xs font-medium text-cyan-100 transition hover:border-cyan-400 hover:text-white"
+                        type="button"
+                        onClick={() => {
+                          void onCreateCorrectiveFromAlert(alert)
+                        }}
+                      >
+                        Crear correctivo
+                      </button>
+                    )}
                 </div>
               </div>
             </article>

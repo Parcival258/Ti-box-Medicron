@@ -38,6 +38,13 @@ export const controllers = {
     Headquarters: () => import('#controllers/settings/headquarters_controller'),
     Locations: () => import('#controllers/settings/locations_controller'),
   },
+  support: {
+    InternalSupport: () => import('#controllers/support/internal_support_controller'),
+    SupportCategories: () => import('#controllers/support/support_categories_controller'),
+    SupportIntegrations: () => import('#controllers/support/support_integrations_controller'),
+    SupportReports: () => import('#controllers/support/support_reports_controller'),
+    SupportTickets: () => import('#controllers/support/support_tickets_controller'),
+  },
   system: {
     AuditLogs: () => import('#controllers/system/audit_logs_controller'),
     SystemLogs: () => import('#controllers/system/system_logs_controller'),

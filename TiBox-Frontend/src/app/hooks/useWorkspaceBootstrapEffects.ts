@@ -1,7 +1,15 @@
 import { useEffect } from 'react'
-import { getMaintenanceScheduleCatalogs } from '@/features/maintenance/services/maintenanceService'
-import type { EquipmentFilters } from '@/features/inventory/types/equipmentCore'
-import type { MaintenanceScheduleCatalogs } from '@/features/maintenance/types'
+import {
+  getMaintenanceEquipmentOptions,
+  getMaintenanceScheduleCatalogs,
+} from '@/features/maintenance/services/maintenanceService'
+import type { Equipment, EquipmentFilters } from '@/features/inventory/types/equipmentCore'
+import type { PaginationMeta } from '@/shared/types/pagination'
+import type {
+  MaintenanceRecordMetrics,
+  MaintenanceScheduleCatalogs,
+  MaintenanceScheduleSummary,
+} from '@/features/maintenance/types'
 import type { AuthState, ModuleState } from '@/shared/types/ui'
 
 type WorkspaceBootstrapPermissions = {
@@ -35,7 +43,12 @@ type UseWorkspaceBootstrapEffectsOptions = {
   setLifeSheet: (lifeSheet: null) => void
   setLifeSheetStatus: (status: 'loading' | 'ready' | 'error' | 'idle') => void
   setMaintenanceCatalogs: (catalogs: MaintenanceScheduleCatalogs | null) => void
+  setMaintenanceEquipment: (equipment: Equipment[]) => void
+  setMaintenanceMetrics: (metrics: MaintenanceRecordMetrics | null) => void
+  setMaintenanceRecordsMeta: (meta: PaginationMeta | null) => void
   setMaintenanceSchedules: (schedules: []) => void
+  setMaintenanceSchedulesMeta: (meta: PaginationMeta | null) => void
+  setMaintenanceScheduleSummary: (summary: MaintenanceScheduleSummary | null) => void
   setMaintenanceStatus: (status: ModuleState) => void
   setStatus: (status: 'loading' | 'ready' | 'error') => void
 }
@@ -54,7 +67,12 @@ export function useWorkspaceBootstrapEffects({
   setLifeSheet,
   setLifeSheetStatus,
   setMaintenanceCatalogs,
+  setMaintenanceEquipment,
+  setMaintenanceMetrics,
+  setMaintenanceRecordsMeta,
   setMaintenanceSchedules,
+  setMaintenanceSchedulesMeta,
+  setMaintenanceScheduleSummary,
   setMaintenanceStatus,
   setStatus,
 }: UseWorkspaceBootstrapEffectsOptions) {
@@ -71,8 +89,14 @@ export function useWorkspaceBootstrapEffects({
       maintenanceActions.refreshMaintenanceSchedules()
       maintenanceActions.refreshMaintenanceRecords()
       getMaintenanceScheduleCatalogs().then(setMaintenanceCatalogs).catch(() => undefined)
+      getMaintenanceEquipmentOptions().then(setMaintenanceEquipment).catch(() => undefined)
     } else {
       setMaintenanceSchedules([])
+      setMaintenanceSchedulesMeta(null)
+      setMaintenanceScheduleSummary(null)
+      setMaintenanceRecordsMeta(null)
+      setMaintenanceMetrics(null)
+      setMaintenanceEquipment([])
       setMaintenanceCatalogs(null)
       setMaintenanceStatus('ready')
     }

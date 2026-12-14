@@ -30,6 +30,10 @@ export default class extends BaseSeeder {
         'maintenance.view',
         'failure_reports.view',
         'failure_reports.manage',
+        'support_tickets.view',
+        'support_tickets.create',
+        'support_tickets.manage',
+        'support_reports.view',
       ],
 
       maintenance_technician: [
@@ -42,6 +46,10 @@ export default class extends BaseSeeder {
         'maintenance.close',
         'failure_reports.view',
         'failure_reports.manage',
+        'support_tickets.view',
+        'support_tickets.create',
+        'support_tickets.manage',
+        'support_reports.view',
       ],
 
       user: ['equipment.view', 'failure_reports.view', 'failure_reports.create'],
@@ -55,6 +63,8 @@ export default class extends BaseSeeder {
         'maintenance.view',
         'failure_reports.view',
         'audit_logs.view',
+        'support_tickets.view',
+        'support_reports.view',
       ],
     }
 

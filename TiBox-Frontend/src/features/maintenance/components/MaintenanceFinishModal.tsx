@@ -1,5 +1,6 @@
 import { useId, useState, type FormEvent } from 'react'
 import { useEscapeKey } from '@/shared/hooks/useEscapeKey'
+import { formatApiError } from '@/shared/utils/apiErrorMessage'
 import { formatDate } from '@/shared/utils/dateFormat'
 import type { FinishMaintenanceSchedulePayload, MaintenanceSchedule } from '../types'
 import { scheduleEquipmentName } from '../utils/maintenanceDisplay'
@@ -8,6 +9,7 @@ import {
   finishMaintenanceFormToPayload,
   type FinishMaintenanceFormState,
 } from '../utils/finishMaintenanceFormState'
+import { addMonthsToIsoDate } from '../utils/maintenanceProcessUtils'
 import { MaintenanceInput, MaintenanceTextarea } from './MaintenanceFieldControls'
 
 type MaintenanceFinishModalProps = {
@@ -21,18 +23,39 @@ export function MaintenanceFinishModal({
   onSubmit,
   schedule,
 }: MaintenanceFinishModalProps) {
-  const titleId = useId()
-  const [form, setForm] = useState<FinishMaintenanceFormState>(createFinishMaintenanceForm)
-  const [isSubmitting, setIsSubmitting] = useState(false)
-  const [hasError, setHasError] = useState(false)
-
   useEscapeKey(Boolean(schedule), onClose)
 
   if (!schedule) {
     return null
   }
 
-  const activeSchedule = schedule
+  return (
+    <MaintenanceFinishModalContent
+      key={schedule.id}
+      schedule={schedule}
+      onClose={onClose}
+      onSubmit={onSubmit}
+    />
+  )
+}
+
+function MaintenanceFinishModalContent({
+  onClose,
+  onSubmit,
+  schedule,
+}: {
+  onClose: () => void
+  onSubmit: (payload: FinishMaintenanceSchedulePayload) => Promise<void>
+  schedule: MaintenanceSchedule
+}) {
+  const titleId = useId()
+  const [form, setForm] = useState<FinishMaintenanceFormState>(() =>
+    createFinishMaintenanceForm(schedule)
+  )
+  const [hasEditedNextDate, setHasEditedNextDate] = useState(false)
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [errorMessage, setErrorMessage] = useState<string | null>(null)
+  const frequencyMonths = schedule.frequencyMonths ?? null
 
   function setField<Key extends keyof FinishMaintenanceFormState>(
     key: Key,
@@ -44,13 +67,12 @@ export function MaintenanceFinishModal({
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
     setIsSubmitting(true)
-    setHasError(false)
+    setErrorMessage(null)
 
     try {
-      await onSubmit(finishMaintenanceFormToPayload(form, activeSchedule))
-      setForm(createFinishMaintenanceForm())
-    } catch {
-      setHasError(true)
+      await onSubmit(finishMaintenanceFormToPayload(form, schedule))
+    } catch (error) {
+      setErrorMessage(formatApiError(error, 'No fue posible finalizar el mantenimiento.'))
     } finally {
       setIsSubmitting(false)
     }
@@ -89,9 +111,9 @@ export function MaintenanceFinishModal({
           </button>
         </div>
 
-        {hasError && (
+        {errorMessage && (
           <p className="mt-4 rounded-md border border-red-900 bg-red-950/30 px-3 py-2 text-sm text-red-200">
-            No fue posible finalizar el mantenimiento.
+            {errorMessage}
           </p>
         )}
 
@@ -100,7 +122,16 @@ export function MaintenanceFinishModal({
             label="Fecha realizada"
             type="date"
             value={form.performedAt}
-            onChange={(value) => setField('performedAt', value)}
+            onChange={(value) =>
+              setForm((current) => ({
+                ...current,
+                performedAt: value,
+                nextMaintenanceAt:
+                  !hasEditedNextDate && frequencyMonths && value
+                    ? addMonthsToIsoDate(value, frequencyMonths)
+                    : current.nextMaintenanceAt,
+              }))
+            }
           />
           <MaintenanceInput
             label="Costo"
@@ -136,10 +167,37 @@ export function MaintenanceFinishModal({
           />
           <MaintenanceInput
             label="Próximo mantenimiento"
+            min={form.performedAt || undefined}
             type="date"
             value={form.nextMaintenanceAt}
-            onChange={(value) => setField('nextMaintenanceAt', value)}
+            onChange={(value) => {
+              setHasEditedNextDate(true)
+              setField('nextMaintenanceAt', value)
+            }}
           />
+          <label className="flex items-start gap-2 rounded-md border border-slate-800 bg-slate-950 px-3 py-2 text-sm text-slate-300">
+            <input
+              checked={form.scheduleNextMaintenance && Boolean(form.nextMaintenanceAt)}
+              className="mt-1 h-4 w-4 accent-cyan-500"
+              disabled={!form.nextMaintenanceAt}
+              type="checkbox"
+              onChange={(event) => setField('scheduleNextMaintenance', event.target.checked)}
+            />
+            <span>
+              <span className="block font-medium text-slate-200">
+                Programar automaticamente el proximo mantenimiento en la agenda
+              </span>
+              {frequencyMonths ? (
+                <span className="text-xs text-slate-500">
+                  Frecuencia configurada: cada {frequencyMonths} {frequencyMonths === 1 ? 'mes' : 'meses'}.
+                </span>
+              ) : (
+                <span className="text-xs text-slate-500">
+                  Opcional: define la fecha para crear el siguiente mantenimiento programado.
+                </span>
+              )}
+            </span>
+          </label>
         </div>
 
         <div className="mt-5 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">

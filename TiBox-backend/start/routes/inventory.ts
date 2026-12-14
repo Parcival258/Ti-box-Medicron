@@ -177,9 +177,24 @@ export default function inventoryRoutes() {
         .use(middleware.permission({ permissions: ['maintenance.view'] }))
         .as('maintenance.schedules.catalogs')
       router
+        .get('maintenance/schedules/equipment-options', [
+          MaintenanceSchedulesController,
+          'equipmentOptions',
+        ])
+        .use(middleware.permission({ permissions: ['maintenance.view'] }))
+        .as('maintenance.schedules.equipment_options')
+      router
+        .get('maintenance/schedules/summary', [MaintenanceSchedulesController, 'summary'])
+        .use(middleware.permission({ permissions: ['maintenance.view'] }))
+        .as('maintenance.schedules.summary')
+      router
         .get('maintenance/schedules', [MaintenanceSchedulesController, 'index'])
         .use(middleware.permission({ permissions: ['maintenance.view'] }))
         .as('maintenance.schedules.index')
+      router
+        .post('maintenance/schedules/bulk', [MaintenanceSchedulesController, 'storeBulk'])
+        .use(middleware.permission({ permissions: ['maintenance.create'] }))
+        .as('maintenance.schedules.bulk')
       router
         .post('maintenance/schedules', [MaintenanceSchedulesController, 'store'])
         .use(middleware.permission({ permissions: ['maintenance.create'] }))
@@ -220,6 +235,10 @@ export default function inventoryRoutes() {
         .use(middleware.permission({ permissions: ['maintenance.update'] }))
         .as('maintenance.schedules.reschedule')
 
+      router
+        .get('maintenance/records/metrics', [MaintenanceRecordsController, 'metrics'])
+        .use(middleware.permission({ permissions: ['maintenance.view'] }))
+        .as('maintenance.records.metrics')
       router
         .get('maintenance/records', [MaintenanceRecordsController, 'index'])
         .use(middleware.permission({ permissions: ['maintenance.view'] }))
@@ -319,6 +338,14 @@ export default function inventoryRoutes() {
         .patch('failure-reports/:id/close', [FailureReportsController, 'close'])
         .use(middleware.permission({ permissions: ['failure_reports.manage'] }))
         .as('failure_reports.close')
+      router
+        .post('failure-reports/:id/maintenance', [FailureReportsController, 'createMaintenance'])
+        .use(
+          middleware.permission({
+            permissions: ['failure_reports.manage', 'maintenance.create'],
+          })
+        )
+        .as('failure_reports.maintenance.store')
     })
     .use(middleware.auth())
     .as('inventory')

@@ -1,5 +1,6 @@
 import Equipment from '#models/equipment'
 import EquipmentGroup from '#models/equipment_group'
+import MaintenanceRecord from '#models/maintenance_record'
 import AuditService, { type AuditContext } from '#services/audit/audit_service'
 
 type EquipmentGroupPayload = {
@@ -19,8 +20,78 @@ export class EquipmentGroupValidationError extends Error {
 export default class EquipmentGroupService {
   private auditService = new AuditService()
 
-  list() {
-    return EquipmentGroup.query().preload('equipment').orderBy('name', 'asc')
+  async list() {
+    const groups = await EquipmentGroup.query().preload('equipment').orderBy('name', 'asc')
+    const allEquipmentIds = Array.from(
+      new Set(groups.flatMap((group) => group.equipment.map((item) => item.id)))
+    )
+
+    if (allEquipmentIds.length === 0) {
+      return groups.map((group) => ({
+        ...group.serialize(),
+        progress: { completed: 0, percent: 0, total: 0 },
+      }))
+    }
+
+    const records = await MaintenanceRecord.query()
+      .whereIn('equipment_id', allEquipmentIds)
+      .whereNot('status', 'cancelled')
+
+    const latestByEquipment = new Map<string, MaintenanceRecord>()
+
+    for (const record of records) {
+      const current = latestByEquipment.get(record.equipmentId)
+
+      if (!current || this.compareRecordPriority(record, current) > 0) {
+        latestByEquipment.set(record.equipmentId, record)
+      }
+    }
+
+    return groups.map((group) => {
+      const total = group.equipment.length
+      const completed = group.equipment.filter(
+        (item) => latestByEquipment.get(item.id)?.status === 'completed'
+      ).length
+      const percent = total > 0 ? Math.round((completed / total) * 100) : 0
+
+      return {
+        ...group.serialize(),
+        progress: { completed, percent, total },
+      }
+    })
+  }
+
+  private compareRecordPriority(candidate: MaintenanceRecord, current: MaintenanceRecord) {
+    const statusDifference =
+      this.recordStatusPriority(candidate.status) - this.recordStatusPriority(current.status)
+
+    if (statusDifference !== 0) {
+      return statusDifference
+    }
+
+    return this.recordDateMillis(candidate) - this.recordDateMillis(current)
+  }
+
+  private recordStatusPriority(status: string) {
+    if (['pending', 'in_progress', 'scheduled', 'rescheduled', 'overdue'].includes(status)) {
+      return 2
+    }
+
+    if (status === 'completed') {
+      return 1
+    }
+
+    return 0
+  }
+
+  private recordDateMillis(record: MaintenanceRecord) {
+    return (
+      record.scheduledDate?.toMillis() ??
+      record.closedAt?.toMillis() ??
+      record.performedAt?.toMillis() ??
+      record.receivedAt?.toMillis() ??
+      0
+    )
   }
 
   find(id: string) {
@@ -142,7 +213,9 @@ export default class EquipmentGroupService {
     const errors: EquipmentGroupValidationErrors = {}
 
     if (payload.equipmentIds) {
-      await Promise.all(payload.equipmentIds.map((equipmentId) => this.ensureEquipment(equipmentId, errors)))
+      await Promise.all(
+        payload.equipmentIds.map((equipmentId) => this.ensureEquipment(equipmentId, errors))
+      )
     }
 
     if (Object.keys(errors).length > 0) {

@@ -9,6 +9,7 @@ import {
 import type { HeadquarterForm } from '../../pages/settingsForms'
 
 type HeadquarterFormPanelProps = {
+  errorMessage?: string | null
   form: HeadquarterForm
   isEditing: boolean
   isSubmitting: boolean
@@ -18,6 +19,7 @@ type HeadquarterFormPanelProps = {
 }
 
 export function HeadquarterFormPanel({
+  errorMessage,
   form,
   isEditing,
   isSubmitting,
@@ -30,6 +32,8 @@ export function HeadquarterFormPanel({
       <form className="space-y-3" onSubmit={onSubmit}>
         <Input
           label="Nombre"
+          maxLength={150}
+          minLength={2}
           required
           value={form.name}
           onChange={(value) => onFieldChange('name', value)}
@@ -37,6 +41,7 @@ export function HeadquarterFormPanel({
         <div className="grid gap-3 sm:grid-cols-2">
           <Input
             label="Ciudad"
+            maxLength={120}
             value={form.city}
             onChange={(value) => onFieldChange('city', value)}
           />
@@ -56,6 +61,11 @@ export function HeadquarterFormPanel({
           label="Sede activa"
           onChange={(value) => onFieldChange('isActive', value)}
         />
+        {errorMessage && (
+          <p className="rounded-md border border-red-900 bg-red-950/30 px-3 py-2 text-sm text-red-200">
+            {errorMessage}
+          </p>
+        )}
         <FormActions canCancel isSubmitting={isSubmitting} onCancel={onCancel} />
       </form>
     </FloatingFormPanel>

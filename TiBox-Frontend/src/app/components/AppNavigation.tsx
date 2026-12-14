@@ -10,6 +10,7 @@ type AppNavigationProps = {
   canViewAuditLogs: boolean
   canViewMaintenance: boolean
   canViewSettings: boolean
+  canViewSupport: boolean
   canManageUsers: boolean
   canManageSystemLogs: boolean
   myCaseCount: number
@@ -25,6 +26,7 @@ export function AppNavigation({
   canViewAuditLogs,
   canViewMaintenance,
   canViewSettings,
+  canViewSupport,
   canManageUsers,
   canManageSystemLogs,
   chatUnreadCount,
@@ -91,24 +93,37 @@ export function AppNavigation({
             )}
           </AppNavigationGroup>
 
-          {canViewAlerts && (
+          {(canViewAlerts || canViewSupport) && (
             <AppNavigationGroup isCollapsed={isCollapsed} title="Soporte">
-              <AppNavigationButton
-                badge={myCaseCount}
-                icon="cases"
-                isCollapsed={isCollapsed}
-                label="Mis casos"
-                to={VIEW_PATHS.cases}
-                onNavigate={closeOnMobileNavigation}
-              />
-              <AppNavigationButton
-                badge={alertAttentionCount}
-                icon="alerts"
-                isCollapsed={isCollapsed}
-                label="Alertas"
-                to={VIEW_PATHS.alerts}
-                onNavigate={closeOnMobileNavigation}
-              />
+              {canViewSupport && (
+                <AppNavigationButton
+                  icon="support"
+                  isCollapsed={isCollapsed}
+                  label="Casos e Informes"
+                  to={VIEW_PATHS.support}
+                  onNavigate={closeOnMobileNavigation}
+                />
+              )}
+              {canViewAlerts && (
+                <>
+                  <AppNavigationButton
+                    badge={myCaseCount}
+                    icon="cases"
+                    isCollapsed={isCollapsed}
+                    label="Mis casos"
+                    to={VIEW_PATHS.cases}
+                    onNavigate={closeOnMobileNavigation}
+                  />
+                  <AppNavigationButton
+                    badge={alertAttentionCount}
+                    icon="alerts"
+                    isCollapsed={isCollapsed}
+                    label="Alertas"
+                    to={VIEW_PATHS.alerts}
+                    onNavigate={closeOnMobileNavigation}
+                  />
+                </>
+              )}
             </AppNavigationGroup>
           )}
 

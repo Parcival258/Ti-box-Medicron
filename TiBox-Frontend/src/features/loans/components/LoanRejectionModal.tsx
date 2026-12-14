@@ -4,6 +4,7 @@ import type { EquipmentLoan } from '../types'
 import { Textarea } from './LoanFieldControls'
 
 type LoanRejectionModalProps = {
+  errorMessage?: string | null
   isSubmitting: boolean
   loan: EquipmentLoan
   rejectionReason: string
@@ -13,6 +14,7 @@ type LoanRejectionModalProps = {
 }
 
 export function LoanRejectionModal({
+  errorMessage,
   isSubmitting,
   loan,
   rejectionReason,
@@ -44,10 +46,17 @@ export function LoanRejectionModal({
         <div className="mt-4">
           <Textarea
             label="Motivo del rechazo"
+            minLength={2}
+            required
             value={rejectionReason}
             onChange={onRejectionReasonChange}
           />
         </div>
+        {errorMessage && (
+          <p className="mt-4 rounded-md border border-red-900 bg-red-950/30 px-3 py-2 text-sm text-red-200">
+            {errorMessage}
+          </p>
+        )}
         <div className="mt-5 flex justify-end gap-2">
           <button
             className="rounded-md border border-slate-700 px-3 py-2 text-sm text-slate-300"

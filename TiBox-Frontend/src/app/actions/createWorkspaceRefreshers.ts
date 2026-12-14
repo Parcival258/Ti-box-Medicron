@@ -3,8 +3,11 @@ import { getAlerts } from '@/features/alerts/services/alertService'
 import { getEquipmentLoans, getRequestableEquipment } from '@/features/loans/services/loanService'
 import {
   getEquipmentGroups,
-  getMaintenanceRecords,
-  getMaintenanceSchedules,
+  getMaintenanceEquipmentOptions,
+  getMaintenanceRecordMetrics,
+  getMaintenanceRecordsPage,
+  getMaintenanceSchedulesPage,
+  getMaintenanceScheduleSummary,
 } from '@/features/maintenance/services/maintenanceService'
 import { getHeadquarters, getLocations } from '@/features/settings/services/settingsService'
 import { getEquipmentTypes } from '@/features/inventory/services/equipmentTypesService'
@@ -15,7 +18,15 @@ import type { EquipmentCatalogs, EquipmentType } from '@/features/inventory/type
 import type { Equipment, EquipmentFilters } from '@/features/inventory/types/equipmentCore'
 import type { EquipmentLifeSheet } from '@/features/inventory/types/equipmentLifeSheet'
 import type { EquipmentLoan, LoanEquipment } from '@/features/loans/types'
-import type { EquipmentGroup, MaintenanceRecord, MaintenanceSchedule } from '@/features/maintenance/types'
+import type {
+  EquipmentGroup,
+  MaintenanceFilters,
+  MaintenanceRecord,
+  MaintenanceRecordMetrics,
+  MaintenanceSchedule,
+  MaintenanceScheduleFilters,
+  MaintenanceScheduleSummary,
+} from '@/features/maintenance/types'
 import type { Headquarter, Location } from '@/features/settings/types'
 import type { PaginationMeta } from '@/shared/types/pagination'
 import type { LifeSheetState, LoadState, ModuleState } from '@/shared/types/ui'
@@ -26,6 +37,8 @@ type WorkspaceRefresherDependencies = {
   canViewLocations: boolean
   canViewMaintenance: boolean
   equipmentFilters: EquipmentFilters
+  maintenanceFilters: MaintenanceFilters
+  maintenanceScheduleFilters: MaintenanceScheduleFilters
   selectedEquipmentId: string | null
   setAlerts: (alerts: Alert[]) => void
   setAlertsStatus: (status: ModuleState) => void
@@ -40,8 +53,13 @@ type WorkspaceRefresherDependencies = {
   setLifeSheet: (lifeSheet: EquipmentLifeSheet | null) => void
   setLifeSheetStatus: (status: LifeSheetState) => void
   setLocations: (locations: Location[]) => void
+  setMaintenanceEquipment: (equipment: Equipment[]) => void
+  setMaintenanceMetrics: (metrics: MaintenanceRecordMetrics | null) => void
   setMaintenanceRecords: (records: MaintenanceRecord[]) => void
+  setMaintenanceRecordsMeta: (meta: PaginationMeta | null) => void
   setMaintenanceSchedules: (schedules: MaintenanceSchedule[]) => void
+  setMaintenanceSchedulesMeta: (meta: PaginationMeta | null) => void
+  setMaintenanceScheduleSummary: (summary: MaintenanceScheduleSummary | null) => void
   setMaintenanceStatus: (status: ModuleState) => void
   setRequestableEquipment: (equipment: LoanEquipment[]) => void
   setEquipmentLoansStatus: (status: ModuleState) => void
@@ -54,6 +72,8 @@ export function createWorkspaceRefreshers({
   canViewLocations,
   canViewMaintenance,
   equipmentFilters,
+  maintenanceFilters,
+  maintenanceScheduleFilters,
   selectedEquipmentId,
   setAlerts,
   setAlertsStatus,
@@ -69,8 +89,13 @@ export function createWorkspaceRefreshers({
   setLifeSheet,
   setLifeSheetStatus,
   setLocations,
+  setMaintenanceEquipment,
+  setMaintenanceMetrics,
   setMaintenanceRecords,
+  setMaintenanceRecordsMeta,
   setMaintenanceSchedules,
+  setMaintenanceSchedulesMeta,
+  setMaintenanceScheduleSummary,
   setMaintenanceStatus,
   setRequestableEquipment,
   setStatus,
@@ -168,12 +193,31 @@ export function createWorkspaceRefreshers({
 
     if (canViewMaintenance) {
       tasks.push(
-        Promise.all([getMaintenanceSchedules(), getMaintenanceRecords(), getEquipmentGroups()]).then(
-          ([schedulesResponse, recordsResponse, groupsResponse]) => {
-          setMaintenanceSchedules(schedulesResponse)
-          setMaintenanceRecords(recordsResponse)
-          setEquipmentGroups(groupsResponse)
-          setMaintenanceStatus('ready')
+        Promise.all([
+          getMaintenanceSchedulesPage(maintenanceScheduleFilters),
+          getMaintenanceScheduleSummary(),
+          getMaintenanceRecordsPage(maintenanceFilters),
+          getMaintenanceRecordMetrics(maintenanceFilters),
+          getEquipmentGroups(),
+          getMaintenanceEquipmentOptions(),
+        ]).then(
+          ([
+            schedulesPage,
+            scheduleSummary,
+            recordsPage,
+            recordMetrics,
+            groupsResponse,
+            equipmentOptions,
+          ]) => {
+            setMaintenanceSchedules(schedulesPage.data)
+            setMaintenanceSchedulesMeta(schedulesPage.meta)
+            setMaintenanceScheduleSummary(scheduleSummary)
+            setMaintenanceRecords(recordsPage.data)
+            setMaintenanceRecordsMeta(recordsPage.meta)
+            setMaintenanceMetrics(recordMetrics)
+            setEquipmentGroups(groupsResponse)
+            setMaintenanceEquipment(equipmentOptions)
+            setMaintenanceStatus('ready')
           }
         )
       )

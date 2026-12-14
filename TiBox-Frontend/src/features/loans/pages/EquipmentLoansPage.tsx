@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { formatApiError } from '@/shared/utils/apiErrorMessage'
 import type {
   CreateEquipmentLoanPayload,
   EquipmentLoan,
@@ -58,18 +59,19 @@ export function EquipmentLoansPage({
   const [returnNotes, setReturnNotes] = useState('')
   const [receivedSignatureImage, setReceivedSignatureImage] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
-  const [hasError, setHasError] = useState(false)
+  const [panelError, setPanelError] = useState<string | null>(null)
+  const [modalError, setModalError] = useState<string | null>(null)
 
   async function handleCreate(event: FormEvent) {
     event.preventDefault()
     setIsSubmitting(true)
-    setHasError(false)
+    setPanelError(null)
 
     try {
       await onCreateLoan(createLoanPayload(form))
       setForm(createInitialLoanForm())
-    } catch {
-      setHasError(true)
+    } catch (error) {
+      setPanelError(formatApiError(error, 'No fue posible crear el préstamo.'))
     } finally {
       setIsSubmitting(false)
     }
@@ -81,15 +83,15 @@ export function EquipmentLoansPage({
     if (!returningLoan) return
 
     setIsSubmitting(true)
-    setHasError(false)
+    setModalError(null)
 
     try {
       await onReturnLoan(returningLoan.id, createReturnLoanPayload(returnNotes, receivedSignatureImage))
       setReturningLoan(null)
       setReturnNotes('')
       setReceivedSignatureImage('')
-    } catch {
-      setHasError(true)
+    } catch (error) {
+      setModalError(formatApiError(error, 'No fue posible registrar la devolución.'))
     } finally {
       setIsSubmitting(false)
     }
@@ -98,7 +100,7 @@ export function EquipmentLoansPage({
   async function handleRequest(event: FormEvent) {
     event.preventDefault()
     setIsSubmitting(true)
-    setHasError(false)
+    setPanelError(null)
 
     try {
       await onRequestLoan(createLoanRequestPayload(form))
@@ -108,8 +110,8 @@ export function EquipmentLoansPage({
         notes: '',
         requestedItem: '',
       }))
-    } catch {
-      setHasError(true)
+    } catch (error) {
+      setPanelError(formatApiError(error, 'No fue posible enviar la solicitud.'))
     } finally {
       setIsSubmitting(false)
     }
@@ -120,13 +122,13 @@ export function EquipmentLoansPage({
     if (!approvingLoan || !approvalEquipmentId) return
 
     setIsSubmitting(true)
-    setHasError(false)
+    setModalError(null)
     try {
       await onApproveLoan(approvingLoan.id, approvalEquipmentId)
       setApprovingLoan(null)
       setApprovalEquipmentId('')
-    } catch {
-      setHasError(true)
+    } catch (error) {
+      setModalError(formatApiError(error, 'No fue posible aprobar la solicitud.'))
     } finally {
       setIsSubmitting(false)
     }
@@ -137,13 +139,13 @@ export function EquipmentLoansPage({
     if (!rejectingLoan) return
 
     setIsSubmitting(true)
-    setHasError(false)
+    setModalError(null)
     try {
       await onRejectLoan(rejectingLoan.id, rejectionReason)
       setRejectingLoan(null)
       setRejectionReason('')
-    } catch {
-      setHasError(true)
+    } catch (error) {
+      setModalError(formatApiError(error, 'No fue posible rechazar la solicitud.'))
     } finally {
       setIsSubmitting(false)
     }
@@ -157,17 +159,26 @@ export function EquipmentLoansPage({
         isSubmitting={isSubmitting}
         loans={loans}
         status={status}
-        onApprove={setApprovingLoan}
-        onReject={setRejectingLoan}
-        onReturn={setReturningLoan}
+        onApprove={(loan) => {
+          setModalError(null)
+          setApprovingLoan(loan)
+        }}
+        onReject={(loan) => {
+          setModalError(null)
+          setRejectingLoan(loan)
+        }}
+        onReturn={(loan) => {
+          setModalError(null)
+          setReturningLoan(loan)
+        }}
       />
 
       <LoanRequestPanel
         canCreate={canCreate}
         canRequest={canRequest}
         catalogs={catalogs}
+        errorMessage={panelError}
         form={form}
-        hasError={hasError}
         isSubmitting={isSubmitting}
         requestableEquipment={requestableEquipment}
         setForm={setForm}
@@ -177,11 +188,15 @@ export function EquipmentLoansPage({
 
       {returningLoan && (
         <LoanReturnModal
+          errorMessage={modalError}
           isSubmitting={isSubmitting}
           loan={returningLoan}
           receivedSignatureImage={receivedSignatureImage}
           returnNotes={returnNotes}
-          onClose={() => setReturningLoan(null)}
+          onClose={() => {
+            setModalError(null)
+            setReturningLoan(null)
+          }}
           onReceivedSignatureImageChange={setReceivedSignatureImage}
           onReturnNotesChange={setReturnNotes}
           onSubmit={handleReturn}
@@ -191,11 +206,13 @@ export function EquipmentLoansPage({
       {approvingLoan && (
         <LoanApprovalModal
           approvalEquipmentId={approvalEquipmentId}
+          errorMessage={modalError}
           isSubmitting={isSubmitting}
           loan={approvingLoan}
           requestableEquipment={requestableEquipment}
           onApprovalEquipmentChange={setApprovalEquipmentId}
           onCancel={() => {
+            setModalError(null)
             setApprovingLoan(null)
             setApprovalEquipmentId('')
           }}
@@ -205,10 +222,14 @@ export function EquipmentLoansPage({
 
       {rejectingLoan && (
         <LoanRejectionModal
+          errorMessage={modalError}
           isSubmitting={isSubmitting}
           loan={rejectingLoan}
           rejectionReason={rejectionReason}
-          onCancel={() => setRejectingLoan(null)}
+          onCancel={() => {
+            setModalError(null)
+            setRejectingLoan(null)
+          }}
           onRejectionReasonChange={setRejectionReason}
           onSubmit={handleReject}
         />

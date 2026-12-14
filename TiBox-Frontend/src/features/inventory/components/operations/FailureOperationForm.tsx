@@ -28,9 +28,18 @@ export function FailureOperationForm({
   return (
     <OperationSection title="Reportar falla">
       <form className="space-y-3" onSubmit={onSubmit}>
-        <Input label="Titulo" value={failureTitle} onChange={onFailureTitleChange} />
+        <Input
+          label="Titulo"
+          maxLength={150}
+          minLength={3}
+          required
+          value={failureTitle}
+          onChange={onFailureTitleChange}
+        />
         <Textarea
           label="Descripcion"
+          minLength={3}
+          required
           value={failureDescription}
           onChange={onFailureDescriptionChange}
         />
@@ -40,7 +49,14 @@ export function FailureOperationForm({
           onChange={onFailurePriorityChange}
           options={priorityOptions}
         />
-        <SubmitButton disabled={disabled || !failureTitle || !failureDescription || isSubmitting}>
+        <SubmitButton
+          disabled={
+            disabled ||
+            failureTitle.trim().length < 3 ||
+            failureDescription.trim().length < 3 ||
+            isSubmitting
+          }
+        >
           Crear falla
         </SubmitButton>
       </form>

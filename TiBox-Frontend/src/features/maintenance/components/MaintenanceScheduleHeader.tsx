@@ -1,9 +1,10 @@
-import type { MaintenanceSchedule } from '../types'
+import type { MaintenanceSchedule, MaintenanceScheduleSummary } from '../types'
 
 type MaintenanceScheduleHeaderProps = {
   canCreate: boolean
   openSchedules: MaintenanceSchedule[]
   schedules: MaintenanceSchedule[]
+  summary: MaintenanceScheduleSummary | null
   tomorrowCount: number
   onCreateSchedule: () => void
 }
@@ -12,15 +13,22 @@ export function MaintenanceScheduleHeader({
   canCreate,
   openSchedules,
   schedules,
+  summary,
   tomorrowCount,
   onCreateSchedule,
 }: MaintenanceScheduleHeaderProps) {
+  const openCount = summary?.open ?? openSchedules.length
+  const nextDayCount = summary?.tomorrow ?? tomorrowCount
+  const scheduledCount = summary?.scheduled ?? countByStatus(schedules, 'scheduled')
+  const inProgressCount = summary?.inProgress ?? countByStatus(schedules, 'in_progress')
+  const overdueCount = summary?.overdue ?? countByStatus(schedules, 'overdue')
+
   return (
     <div className="flex flex-col gap-3 border-b border-slate-800 px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
       <div>
         <h2 className="text-base font-medium text-white">Mantenimientos</h2>
         <p className="mt-1 text-sm text-slate-400">
-          {openSchedules.length} abiertos / {tomorrowCount} programados para manana
+          {openCount} abiertos / {nextDayCount} programados para manana
         </p>
       </div>
       <div className="flex flex-col gap-3 sm:items-end">
@@ -34,9 +42,9 @@ export function MaintenanceScheduleHeader({
           </button>
         )}
         <div className="grid grid-cols-3 gap-2 text-center text-sm">
-          <MaintenanceMetric label="Programados" value={countByStatus(schedules, 'scheduled')} />
-          <MaintenanceMetric label="En proceso" value={countByStatus(schedules, 'in_progress')} />
-          <MaintenanceMetric label="Vencidos" value={countByStatus(schedules, 'overdue')} />
+          <MaintenanceMetric label="Programados" value={scheduledCount} />
+          <MaintenanceMetric label="En proceso" value={inProgressCount} />
+          <MaintenanceMetric label="Vencidos" value={overdueCount} />
         </div>
       </div>
     </div>

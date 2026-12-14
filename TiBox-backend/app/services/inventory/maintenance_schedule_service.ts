@@ -2,7 +2,9 @@ import Equipment from '#models/equipment'
 import MaintenanceRecord from '#models/maintenance_record'
 import MaintenanceSchedule from '#models/maintenance_schedule'
 import User from '#models/user'
+import AlertService from '#services/alerts/alert_service'
 import AuditService, { type AuditContext } from '#services/audit/audit_service'
+import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import db from '@adonisjs/lucid/services/db'
 import { DateTime } from 'luxon'
 
@@ -14,11 +16,13 @@ type ListMaintenanceScheduleFilters = {
   assignedTechnicianId?: string
   equipmentId?: string
   maintenanceType?: string
+  openOnly?: boolean
   page?: number
   perPage?: number
   priority?: string
   scheduledFrom?: DateTime
   scheduledTo?: DateTime
+  search?: string
   status?: string
 }
 
@@ -53,6 +57,7 @@ export const maintenanceScheduleCatalogs = {
 } as const
 
 export default class MaintenanceScheduleService {
+  private alertService = new AlertService()
   private auditService = new AuditService()
 
   list(filters: ListMaintenanceScheduleFilters) {
@@ -75,6 +80,8 @@ export default class MaintenanceScheduleService {
 
     if (filters.status) {
       query.where('status', filters.status)
+    } else if (filters.openOnly) {
+      query.whereIn('status', ['scheduled', 'pending', 'in_progress', 'rescheduled', 'overdue'])
     }
 
     if (filters.priority) {
@@ -89,7 +96,57 @@ export default class MaintenanceScheduleService {
       query.where('scheduled_for', '<=', filters.scheduledTo.toSQLDate()!)
     }
 
+    if (filters.search) {
+      const pattern = `%${filters.search}%`
+
+      query.where((builder) => {
+        builder
+          .whereILike('notes', pattern)
+          .orWhereHas('equipment', (equipmentQuery) => {
+            equipmentQuery.where((eqBuilder) => {
+              eqBuilder
+                .whereILike('internal_code', pattern)
+                .orWhereILike('serial', pattern)
+                .orWhereILike('asset_tag', pattern)
+                .orWhereILike('type', pattern)
+                .orWhereILike('brand', pattern)
+                .orWhereILike('model', pattern)
+            })
+          })
+          .orWhereHas('assignedTechnician', (techQuery) => {
+            techQuery.whereILike('name', pattern)
+          })
+      })
+    }
+
     return query.paginate(filters.page ?? 1, filters.perPage ?? 20)
+  }
+
+  async summary() {
+    const row = await db
+      .from('maintenance_schedules')
+      .select(
+        db.raw(
+          "count(*) filter (where status in ('scheduled', 'pending', 'in_progress', 'rescheduled', 'overdue'))::int as open"
+        ),
+        db.raw(
+          "count(*) filter (where status in ('scheduled', 'pending', 'rescheduled') and scheduled_for = current_date + interval '1 day')::int as tomorrow"
+        ),
+        db.raw("count(*) filter (where status = 'scheduled')::int as scheduled"),
+        db.raw("count(*) filter (where status = 'in_progress')::int as in_progress"),
+        db.raw(
+          "count(*) filter (where status = 'overdue' or (status in ('scheduled', 'pending', 'rescheduled') and scheduled_for < current_date))::int as overdue"
+        )
+      )
+      .first()
+
+    return {
+      open: Number(row?.open ?? 0),
+      tomorrow: Number(row?.tomorrow ?? 0),
+      scheduled: Number(row?.scheduled ?? 0),
+      inProgress: Number(row?.in_progress ?? 0),
+      overdue: Number(row?.overdue ?? 0),
+    }
   }
 
   find(id: string) {
@@ -102,6 +159,17 @@ export default class MaintenanceScheduleService {
 
   catalogs() {
     return maintenanceScheduleCatalogs
+  }
+
+  equipmentOptions() {
+    return Equipment.query()
+      .whereNull('deleted_at')
+      .whereNot('status', 'retired')
+      .preload('headquarter')
+      .preload('location')
+      .preload('currentResponsible')
+      .preload('secondaryResponsible')
+      .orderBy('internal_code', 'asc')
   }
 
   async create(payload: MaintenanceSchedulePayload, audit?: AuditContext) {
@@ -157,6 +225,69 @@ export default class MaintenanceScheduleService {
     return this.find(schedule.id)
   }
 
+  async createBulk(payloads: MaintenanceSchedulePayload[], audit?: AuditContext) {
+    await Promise.all(payloads.map((payload) => this.validate(payload)))
+
+    const createdIds = await db.transaction(async (trx) => {
+      const ids: string[] = []
+
+      for (const payload of payloads) {
+        const createdSchedule = await MaintenanceSchedule.create(
+          {
+            ...payload,
+            status: payload.status ?? 'scheduled',
+            priority: payload.priority ?? 'medium',
+            createdBy: audit?.userId ?? payload.createdBy,
+            updatedBy: audit?.userId ?? payload.updatedBy,
+          },
+          { client: trx }
+        )
+
+        const record = await MaintenanceRecord.create(
+          {
+            description: createdSchedule.notes,
+            equipmentId: createdSchedule.equipmentId,
+            maintenanceScheduleId: createdSchedule.id,
+            maintenanceType: createdSchedule.maintenanceType,
+            performedBy: createdSchedule.assignedTechnicianId,
+            priority: createdSchedule.priority,
+            scheduledDate: createdSchedule.scheduledFor,
+            status: createdSchedule.status,
+            createdBy: audit?.userId ?? createdSchedule.createdBy,
+            updatedBy: audit?.userId ?? createdSchedule.updatedBy,
+          },
+          { client: trx }
+        )
+
+        await this.auditService.record({
+          ...audit,
+          action: 'maintenance_schedule.created',
+          entityType: 'maintenance_schedule',
+          entityId: createdSchedule.id,
+          newValues: createdSchedule.$attributes,
+        })
+
+        await this.auditService.record({
+          ...audit,
+          action: 'maintenance_record.created',
+          entityType: 'maintenance_record',
+          entityId: record.id,
+          newValues: record.$attributes,
+        })
+
+        ids.push(createdSchedule.id)
+      }
+
+      return ids
+    })
+
+    return MaintenanceSchedule.query()
+      .whereIn('id', createdIds)
+      .preload('equipment')
+      .preload('assignedTechnician')
+      .orderBy('scheduled_for', 'asc')
+  }
+
   async update(id: string, payload: MaintenanceSchedulePayload, audit?: AuditContext) {
     const schedule = await MaintenanceSchedule.find(id)
 
@@ -164,18 +295,22 @@ export default class MaintenanceScheduleService {
       return null
     }
 
+    this.assertMutable(schedule)
+
     await this.validate({
       ...schedule.$attributes,
       ...payload,
     })
 
     const oldValues = { ...schedule.$attributes }
+    const previousNotes = schedule.notes
 
     schedule.merge({
       ...payload,
       updatedBy: audit?.userId ?? payload.updatedBy,
     })
     await schedule.save()
+    await this.syncProcessRecordFromSchedule(schedule, audit, previousNotes)
 
     await this.auditService.record({
       ...audit,
@@ -190,7 +325,18 @@ export default class MaintenanceScheduleService {
   }
 
   async cancel(id: string, audit?: AuditContext) {
-    return this.changeStatus(id, 'cancelled', audit, 'maintenance_schedule.cancelled')
+    const schedule = await this.changeStatus(
+      id,
+      'cancelled',
+      audit,
+      'maintenance_schedule.cancelled'
+    )
+
+    if (schedule) {
+      await this.alertService.resolveByKey(`maintenance_schedule_overdue:${schedule.id}`, audit)
+    }
+
+    return schedule
   }
 
   async markPending(id: string, audit?: AuditContext) {
@@ -204,13 +350,26 @@ export default class MaintenanceScheduleService {
       return null
     }
 
+    this.assertMutable(schedule)
+
     await this.ensureProcessRecord(schedule, audit)
 
     return this.changeStatus(id, 'in_progress', audit, 'maintenance_schedule.started')
   }
 
   async finish(id: string, audit?: AuditContext) {
-    return this.changeStatus(id, 'completed', audit, 'maintenance_schedule.finished')
+    const schedule = await this.changeStatus(
+      id,
+      'completed',
+      audit,
+      'maintenance_schedule.finished'
+    )
+
+    if (schedule) {
+      await this.alertService.resolveByKey(`maintenance_schedule_overdue:${schedule.id}`, audit)
+    }
+
+    return schedule
   }
 
   async reschedule(
@@ -224,12 +383,15 @@ export default class MaintenanceScheduleService {
       return null
     }
 
+    this.assertMutable(schedule)
+
     await this.validate({
       ...schedule.$attributes,
       ...payload,
     })
 
     const oldValues = { ...schedule.$attributes }
+    const previousNotes = schedule.notes
 
     schedule.merge({
       ...payload,
@@ -237,7 +399,11 @@ export default class MaintenanceScheduleService {
       updatedBy: audit?.userId ?? schedule.updatedBy,
     })
     await schedule.save()
-    await this.syncProcessRecordFromSchedule(schedule, audit)
+    await this.syncProcessRecordFromSchedule(schedule, audit, previousNotes)
+
+    if (schedule.scheduledFor >= DateTime.local().startOf('day')) {
+      await this.alertService.resolveByKey(`maintenance_schedule_overdue:${schedule.id}`, audit)
+    }
 
     await this.auditService.record({
       ...audit,
@@ -263,6 +429,8 @@ export default class MaintenanceScheduleService {
       return null
     }
 
+    this.assertMutable(schedule)
+
     const oldValues = { ...schedule.$attributes }
 
     schedule.status = status
@@ -282,7 +450,11 @@ export default class MaintenanceScheduleService {
     return schedule
   }
 
-  private async syncProcessRecordFromSchedule(schedule: MaintenanceSchedule, audit?: AuditContext) {
+  private async syncProcessRecordFromSchedule(
+    schedule: MaintenanceSchedule,
+    audit?: AuditContext,
+    previousNotes?: string | null
+  ) {
     const record = await MaintenanceRecord.query()
       .where('maintenance_schedule_id', schedule.id)
       .first()
@@ -292,9 +464,12 @@ export default class MaintenanceScheduleService {
     }
 
     const oldValues = { ...record.$attributes }
+    const shouldSyncDescription =
+      schedule.notes !== undefined && (!record.description || record.description === previousNotes)
 
     record.merge({
-      performedBy: record.performedBy ?? schedule.assignedTechnicianId,
+      ...(shouldSyncDescription ? { description: schedule.notes } : {}),
+      performedBy: schedule.assignedTechnicianId ?? record.performedBy,
       priority: schedule.priority,
       scheduledDate: schedule.scheduledFor,
       status: schedule.status,
@@ -318,28 +493,34 @@ export default class MaintenanceScheduleService {
       .first()
 
     if (existingRecord) {
-      if (existingRecord.status !== 'in_progress') {
-        const oldValues = { ...existingRecord.$attributes }
+      return db.transaction(async (trx) => {
+        if (existingRecord.status !== 'in_progress') {
+          const oldValues = { ...existingRecord.$attributes }
 
-        existingRecord.merge({
-          currentStage: existingRecord.currentStage ?? 'reception',
-          performedBy: existingRecord.performedBy ?? schedule.assignedTechnicianId,
-          status: 'in_progress',
-          updatedBy: audit?.userId ?? schedule.updatedBy,
-        })
-        await existingRecord.save()
+          existingRecord.useTransaction(trx)
+          existingRecord.merge({
+            currentStage: existingRecord.currentStage ?? 'reception',
+            performedBy: existingRecord.performedBy ?? schedule.assignedTechnicianId,
+            receivedAt: existingRecord.receivedAt ?? DateTime.local(),
+            status: 'in_progress',
+            updatedBy: audit?.userId ?? schedule.updatedBy,
+          })
+          await existingRecord.save()
 
-        await this.auditService.record({
-          ...audit,
-          action: 'maintenance_record.updated',
-          entityType: 'maintenance_record',
-          entityId: existingRecord.id,
-          oldValues,
-          newValues: existingRecord.$attributes,
-        })
-      }
+          await this.auditService.record({
+            ...audit,
+            action: 'maintenance_record.updated',
+            entityType: 'maintenance_record',
+            entityId: existingRecord.id,
+            oldValues,
+            newValues: existingRecord.$attributes,
+          })
+        }
 
-      return existingRecord
+        await this.markEquipmentInMaintenance(schedule.equipmentId, trx)
+
+        return existingRecord
+      })
     }
 
     return db.transaction(async (trx) => {
@@ -352,6 +533,7 @@ export default class MaintenanceScheduleService {
           maintenanceType: schedule.maintenanceType,
           performedBy: schedule.assignedTechnicianId,
           priority: schedule.priority,
+          receivedAt: DateTime.local(),
           scheduledDate: schedule.scheduledFor,
           status: 'in_progress',
           createdBy: audit?.userId ?? schedule.createdBy,
@@ -360,16 +542,7 @@ export default class MaintenanceScheduleService {
         { client: trx }
       )
 
-      const equipment = await Equipment.query({ client: trx })
-        .where('id', schedule.equipmentId)
-        .whereNull('deleted_at')
-        .first()
-
-      if (equipment) {
-        equipment.useTransaction(trx)
-        equipment.status = 'in_maintenance'
-        await equipment.save()
-      }
+      await this.markEquipmentInMaintenance(schedule.equipmentId, trx)
 
       await this.auditService.record({
         ...audit,
@@ -381,6 +554,19 @@ export default class MaintenanceScheduleService {
 
       return record
     })
+  }
+
+  private async markEquipmentInMaintenance(equipmentId: string, trx: TransactionClientContract) {
+    const equipment = await Equipment.query({ client: trx })
+      .where('id', equipmentId)
+      .whereNull('deleted_at')
+      .first()
+
+    if (equipment && equipment.status !== 'retired') {
+      equipment.useTransaction(trx)
+      equipment.status = 'in_maintenance'
+      await equipment.save()
+    }
   }
 
   private async validate(payload: MaintenanceSchedulePayload) {
@@ -425,6 +611,14 @@ export default class MaintenanceScheduleService {
 
     if (!user) {
       this.addError(errors, field, `${field} does not exist or is inactive`)
+    }
+  }
+
+  private assertMutable(schedule: MaintenanceSchedule) {
+    if (schedule.status === 'completed' || schedule.status === 'cancelled') {
+      throw new MaintenanceScheduleValidationError({
+        status: ['No es posible modificar una programacion finalizada o cancelada'],
+      })
     }
   }
 

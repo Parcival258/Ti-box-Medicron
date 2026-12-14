@@ -10,7 +10,10 @@ export type SearchableOption = {
 type InputProps = {
   disabled?: boolean
   label: string
+  maxLength?: number
+  minLength?: number
   onChange: (value: string) => void
+  required?: boolean
   type?: string
   value: string
 }
@@ -32,13 +35,33 @@ type SearchableSelectProps = {
 
 type TextareaProps = {
   label: string
+  maxLength?: number
+  minLength?: number
   onChange: (value: string) => void
+  required?: boolean
   value: string
 }
 
-export function Input({ disabled, label, onChange, type = 'text', value }: InputProps) {
+export function Input({
+  disabled,
+  label,
+  maxLength,
+  minLength,
+  onChange,
+  required,
+  type = 'text',
+  value,
+}: InputProps) {
   if (type === 'date') {
-    return <DateInput disabled={disabled} label={label} value={value} onChange={onChange} />
+    return (
+      <DateInput
+        disabled={disabled}
+        label={label}
+        required={required}
+        value={value}
+        onChange={onChange}
+      />
+    )
   }
 
   return (
@@ -47,6 +70,9 @@ export function Input({ disabled, label, onChange, type = 'text', value }: Input
       <input
         className="mt-1 w-full rounded-md border border-slate-700 bg-slate-950 px-3 py-2 text-slate-200 outline-none transition focus:border-cyan-500 disabled:opacity-60"
         disabled={disabled}
+        maxLength={maxLength}
+        minLength={minLength}
+        required={required}
         type={type}
         value={value}
         onChange={(event) => onChange(event.target.value)}
@@ -160,12 +186,15 @@ export function SearchableSelect({
   )
 }
 
-export function Textarea({ label, onChange, value }: TextareaProps) {
+export function Textarea({ label, maxLength, minLength, onChange, required, value }: TextareaProps) {
   return (
     <label className="block text-sm">
       <span className="text-slate-500">{label}</span>
       <textarea
         className="mt-1 min-h-20 w-full resize-y rounded-md border border-slate-700 bg-slate-950 px-3 py-2 text-slate-200 outline-none transition focus:border-cyan-500"
+        maxLength={maxLength}
+        minLength={minLength}
+        required={required}
         value={value}
         onChange={(event) => onChange(event.target.value)}
       />

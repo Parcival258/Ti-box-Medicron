@@ -16,6 +16,11 @@ const admin: User = {
     'audit_logs.view',
     'system_logs.manage',
     'users.update',
+    'support_tickets.view',
+    'support_tickets.create',
+    'support_tickets.manage',
+    'support_reports.view',
+    'support_integrations.manage',
   ],
   role: { id: 'role-1', name: 'Admin', slug: 'admin' },
 }
@@ -47,6 +52,9 @@ describe('buildWorkspacePermissions', () => {
     expect(permissions.canViewAuditLogs).toBe(true)
     expect(permissions.canManageEquipmentTypes).toBe(true)
     expect(permissions.canViewSettings).toBe(true)
+    expect(permissions.canViewSupportTickets).toBe(true)
+    expect(permissions.canViewSupportReports).toBe(true)
+    expect(permissions.canManageSupportIntegrations).toBe(true)
   })
 
   it('hides settings and admin views from basic users with only equipment.view', () => {
@@ -57,5 +65,7 @@ describe('buildWorkspacePermissions', () => {
     expect(permissions.canManageSystemLogs).toBe(false)
     expect(permissions.canViewAuditLogs).toBe(false)
     expect(permissions.canManageUsers).toBe(false)
+    expect(permissions.canViewSupportTickets).toBe(false)
+    expect(permissions.canViewSupportReports).toBe(false)
   })
 })

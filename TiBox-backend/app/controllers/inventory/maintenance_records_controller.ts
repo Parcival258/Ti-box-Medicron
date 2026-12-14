@@ -21,6 +21,12 @@ export default class MaintenanceRecordsController {
     return this.maintenanceRecordService.list(filters)
   }
 
+  async metrics({ request }: HttpContext) {
+    const filters = await request.validateUsing(listMaintenanceRecordValidator)
+
+    return this.maintenanceRecordService.metrics(filters)
+  }
+
   async store({ auth, request, response }: HttpContext) {
     const payload = await request.validateUsing(createMaintenanceRecordValidator)
 

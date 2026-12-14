@@ -58,12 +58,18 @@ const UserManagementPage = lazy(() =>
     default: module.UserManagementPage,
   }))
 )
+const SupportPage = lazy(() =>
+  import('@/features/support/pages/SupportPage').then((module) => ({
+    default: module.SupportPage,
+  }))
+)
 
 type Workspace = ReturnType<typeof useWorkspaceController>
 
 type AppViewProps = {
   preferences: UserPreferences
   requestConfirmation: (action: ConfirmAction) => void
+  showSuccess: (message: string, subText?: string) => void
   updatePreferences: (changes: Partial<UserPreferences>) => void
   user: User | null
   workspace: Workspace
@@ -72,6 +78,7 @@ type AppViewProps = {
 export function AppView({
   preferences,
   requestConfirmation,
+  showSuccess,
   updatePreferences,
   user,
   workspace,
@@ -129,6 +136,13 @@ export function AppView({
           status={state.status}
           onAssignEquipment={actions.assignEquipment}
           onChangeFilters={actions.handleChangeEquipmentFilters}
+          onCreateCorrectiveMaintenance={
+            permissions.canCreateMaintenance && permissions.canManageFailureReports
+              ? async (failureReportId) => {
+                  await actions.handleCreateCorrectiveFromFailure(failureReportId)
+                }
+              : undefined
+          }
           onCreateEquipment={actions.openCreateEquipment}
           onCreateFailure={actions.createFailure}
           onCreateMaintenanceRecord={actions.createMaintenanceRecord}
@@ -191,32 +205,48 @@ export function AppView({
         <MaintenancePage
           canClose={permissions.canCloseMaintenance}
           canCreate={permissions.canCreateMaintenance}
+          canManageGroups={permissions.canUpdateEquipment}
           canUpdate={permissions.canUpdateMaintenance}
           catalogs={state.equipmentCatalogs}
-          equipment={state.equipment}
+          equipment={state.maintenanceEquipment}
           equipmentGroups={state.equipmentGroups}
           filters={state.maintenanceFilters}
+          metrics={state.maintenanceMetrics}
           records={state.maintenanceRecords}
+          recordsMeta={state.maintenanceRecordsMeta}
+          requestConfirmation={requestConfirmation}
+          scheduleFilters={state.maintenanceScheduleFilters}
           schedules={state.maintenanceSchedules}
+          schedulesMeta={state.maintenanceSchedulesMeta}
+          scheduleSummary={state.maintenanceScheduleSummary}
           status={state.maintenanceStatus}
           onChangeFilters={(filters) => {
             actions.setMaintenanceFilters(filters)
             actions.refreshMaintenanceRecords(filters)
           }}
-          onCreateGroup={async (payload) => {
-            await actions.createEquipmentGroup(payload)
-            actions.refreshMaintenanceRecords()
+          onChangeScheduleFilters={(scheduleFilters) => {
+            actions.setMaintenanceScheduleFilters(scheduleFilters)
+            actions.refreshMaintenanceSchedules(scheduleFilters)
           }}
-          onDeleteGroup={async (groupId) => {
-            await actions.deleteEquipmentGroup(groupId)
-            actions.refreshMaintenanceRecords()
-          }}
-          onUpdateGroup={async (groupId, payload) => {
-            await actions.updateEquipmentGroup(groupId, payload)
-            actions.refreshMaintenanceRecords()
-          }}
+          onCreateGroup={actions.createEquipmentGroup}
+          onDeleteGroup={actions.deleteEquipmentGroup}
+          onFindRecordByScheduleId={actions.findMaintenanceRecordByScheduleId}
+          onUpdateGroup={actions.updateEquipmentGroup}
           onCancel={(scheduleId) =>
-            actions.handleScheduleAction(() => actions.cancelMaintenanceSchedule(scheduleId))
+            requestConfirmation({
+              confirmLabel: 'Cancelar mantenimiento',
+              message: 'El mantenimiento programado pasara a estado Cancelado y saldra de la agenda activa.',
+              title: 'Confirmar cancelacion',
+              onConfirm: () => {
+                void actions.handleScheduleAction(
+                  () => actions.cancelMaintenanceSchedule(scheduleId),
+                  {
+                    message: 'Mantenimiento cancelado',
+                    subText: 'La programacion fue cancelada correctamente.',
+                  }
+                )
+              },
+            })
           }
           onCreateSchedule={() => {
             actions.setScheduleFormGroupId(null)
@@ -228,34 +258,29 @@ export function AppView({
           }}
           onFinish={actions.handleFinishSchedule}
           onMarkPending={(scheduleId) =>
-            actions.handleScheduleAction(() => actions.markMaintenancePending(scheduleId))
+            actions.handleScheduleAction(() => actions.markMaintenancePending(scheduleId), {
+              message: 'Mantenimiento pendiente',
+            })
           }
           onReschedule={(scheduleId, scheduledFor) =>
-            actions.handleScheduleAction(() =>
-              actions.rescheduleMaintenanceSchedule(scheduleId, scheduledFor)
+            actions.handleScheduleAction(
+              () => actions.rescheduleMaintenanceSchedule(scheduleId, scheduledFor),
+              {
+                message: 'Mantenimiento reprogramado',
+              }
             )
           }
           onStart={(scheduleId) =>
-            actions.handleScheduleAction(() => actions.startMaintenanceSchedule(scheduleId))
+            actions.handleScheduleAction(() => actions.startMaintenanceSchedule(scheduleId), {
+              message: 'Mantenimiento iniciado',
+              subText: 'El equipo paso a estado En mantenimiento.',
+            })
           }
-          onUpdateClosure={async (recordId, payload) => {
-            await actions.updateMaintenanceClosure(recordId, payload)
-            actions.refreshMaintenanceRecords()
-          }}
-          onUpdateExecution={async (recordId, payload) => {
-            await actions.updateMaintenanceExecution(recordId, payload)
-            actions.refreshMaintenanceRecords()
-          }}
-          onUpdateReception={async (recordId, payload) => {
-            await actions.updateMaintenanceReception(recordId, payload)
-            actions.refreshMaintenanceRecords()
-          }}
-          onUploadEvidence={async (recordId, stage, file) => {
-            await actions.uploadMaintenanceAttachment(recordId, stage, file)
-          }}
-          onDeleteEvidence={async (recordId, attachmentId) => {
-            await actions.deleteMaintenanceAttachment(recordId, attachmentId)
-          }}
+          onUpdateClosure={actions.updateMaintenanceClosure}
+          onUpdateExecution={actions.updateMaintenanceExecution}
+          onUpdateReception={actions.updateMaintenanceReception}
+          onUploadEvidence={actions.uploadMaintenanceAttachment}
+          onDeleteEvidence={actions.deleteMaintenanceAttachment}
         />
       )}
 
@@ -346,11 +371,18 @@ export function AppView({
       {state.activeView === 'cases' && permissions.canViewAlerts && (
         <MyCasesPage
           alerts={state.alerts}
+          canCreateMaintenance={
+            permissions.canCreateMaintenance && permissions.canManageFailureReports
+          }
           currentUserId={user?.id ?? null}
           status={state.alertsStatus}
           onAddNote={(alertId, note) =>
             actions.handleAlertAction(() => actions.addAlertNote(alertId, note), 'Nota guardada')
           }
+          onCreateCorrectiveFromAlert={async (alert) => {
+            await actions.handleCreateCorrectiveFromFailure(alert.entityId)
+            actions.setActiveView('maintenance')
+          }}
           onDismiss={(alertId) =>
             actions.handleAlertAction(() => actions.dismissAlert(alertId), 'Caso quitado')
           }
@@ -372,6 +404,20 @@ export function AppView({
           requestConfirmation={requestConfirmation}
         />
       )}
+
+      {state.activeView === 'support' &&
+        (permissions.canViewSupportTickets || permissions.canViewSupportReports) && (
+          <SupportPage
+            canCreate={permissions.canCreateSupportTickets}
+            canManage={permissions.canManageSupportTickets}
+            canManageIntegrations={permissions.canManageSupportIntegrations}
+            canViewReports={permissions.canViewSupportReports}
+            canViewTickets={permissions.canViewSupportTickets}
+            catalogs={state.equipmentCatalogs}
+            requestConfirmation={requestConfirmation}
+            showSuccess={showSuccess}
+          />
+        )}
 
         {state.activeView === 'info' && <InfoPage />}
       </Suspense>

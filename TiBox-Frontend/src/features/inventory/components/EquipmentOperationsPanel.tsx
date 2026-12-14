@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import type { EquipmentCatalogs } from '../types/equipmentCatalogs'
 import type { EquipmentLifeSheet } from '../types/equipmentLifeSheet'
+import { formatApiError } from '@/shared/utils/apiErrorMessage'
 import { SuccessNotice } from '@/shared/ui/SuccessNotice'
 import { AssignmentOperationForm } from './operations/AssignmentOperationForm'
 import { AttachmentOperationForm } from './operations/AttachmentOperationForm'
@@ -51,6 +52,7 @@ export function EquipmentOperationsPanel({
   status,
 }: EquipmentOperationsPanelProps) {
   const [submitState, setSubmitState] = useState<SubmitState>('idle')
+  const [submitError, setSubmitError] = useState<string | null>(null)
   const [assignUserId, setAssignUserId] = useState('')
   const [assignNotes, setAssignNotes] = useState('')
   const [returnNotes, setReturnNotes] = useState('')
@@ -74,13 +76,15 @@ export function EquipmentOperationsPanel({
 
   async function submit(operation: () => Promise<void>) {
     setSubmitState('submitting')
+    setSubmitError(null)
 
     try {
       await operation()
       setSubmitState('success')
       window.setTimeout(() => setSubmitState('idle'), 1800)
-    } catch {
+    } catch (error) {
       setSubmitState('error')
+      setSubmitError(formatApiError(error, 'No fue posible completar la operacion.'))
     }
   }
 
@@ -171,7 +175,7 @@ export function EquipmentOperationsPanel({
 
       {submitState === 'error' && (
         <p className="rounded-md border border-red-900 bg-red-950/30 px-3 py-2 text-sm text-red-200">
-          No fue posible completar la operacion.
+          {submitError ?? 'No fue posible completar la operacion.'}
         </p>
       )}
       {submitState === 'success' && (

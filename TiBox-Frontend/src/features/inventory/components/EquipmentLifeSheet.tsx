@@ -18,16 +18,20 @@ import {
 } from './lifeSheet/lifeSheetFormatters'
 
 type EquipmentLifeSheetProps = {
+  canCreateMaintenance?: boolean
   canResolveFailures?: boolean
   lifeSheet: EquipmentLifeSheet | null
+  onCreateCorrectiveMaintenance?: (failureReportId: string) => Promise<void>
   onDeleteAttachment?: (attachmentId: string) => void | Promise<void>
   onResolveFailure?: (failureReportId: string) => Promise<void>
   status: 'idle' | 'loading' | 'ready' | 'error'
 }
 
 export function EquipmentLifeSheet({
+  canCreateMaintenance,
   canResolveFailures,
   lifeSheet,
+  onCreateCorrectiveMaintenance,
   onDeleteAttachment,
   onResolveFailure,
   status,
@@ -87,8 +91,10 @@ export function EquipmentLifeSheet({
       </div>
 
       <LifeSheetOpenFailures
+        canCreateMaintenance={canCreateMaintenance}
         canResolve={Boolean(canResolveFailures && onResolveFailure)}
         failures={openFailureReports}
+        onCreateCorrectiveMaintenance={onCreateCorrectiveMaintenance}
         onResolveFailure={onResolveFailure}
       />
 

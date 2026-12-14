@@ -5,7 +5,6 @@ import {
 } from '@/shared/ui/contextActionMenu/ContextActionMenu'
 import type { ConfirmAction } from '@/app/hooks/useConfirmAction'
 import { AddItemButton } from '@/features/settings/components/settings/AddItemButton'
-import { ApiError } from '@/shared/services/api'
 import {
   createUser,
   deleteUser,
@@ -20,6 +19,7 @@ import { UserFormPanel } from '../components/UserFormPanel'
 import { UserTable } from '../components/UserTable'
 import {
   emptyUserForm,
+  resolveUserSubmitError,
   userFormToPayload,
   userToForm,
   type UserForm,
@@ -147,11 +147,7 @@ export function UserManagementPage({
       closeForm()
     } catch (error) {
       setSubmitState('error')
-      setSubmitError(
-        error instanceof ApiError && error.status === 409
-          ? 'Ya existe un usuario registrado con este correo.'
-          : 'No fue posible guardar el usuario. Revisa el correo, rol o permisos.'
-      )
+      setSubmitError(resolveUserSubmitError(error))
     }
   }
 

@@ -11,6 +11,7 @@ export const VIEW_PATHS: Record<ActiveView, string> = {
   users: '/usuarios',
   cases: '/mis-casos',
   alerts: '/alertas',
+  support: '/soporte',
   chat: '/chat',
   info: '/info',
 }

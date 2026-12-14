@@ -4,8 +4,13 @@ type FieldOption = {
 }
 
 type InputProps = {
+  autoComplete?: string
+  hint?: string
   label: string
+  maxLength?: number
+  minLength?: number
   onChange: (value: string) => void
+  placeholder?: string
   required?: boolean
   type?: string
   value: string
@@ -25,17 +30,33 @@ type CheckboxProps = {
   onChange: (value: boolean) => void
 }
 
-export function UserInput({ label, onChange, required, type = 'text', value }: InputProps) {
+export function UserInput({
+  autoComplete,
+  hint,
+  label,
+  maxLength,
+  minLength,
+  onChange,
+  placeholder,
+  required,
+  type = 'text',
+  value,
+}: InputProps) {
   return (
     <label className="block text-sm">
       <span className="text-slate-500">{label}</span>
       <input
+        autoComplete={autoComplete}
         className="mt-1 w-full rounded-md border border-slate-700 bg-slate-950 px-3 py-2 text-slate-200 outline-none transition focus:border-cyan-500"
+        maxLength={maxLength}
+        minLength={minLength}
+        placeholder={placeholder}
         required={required}
         type={type}
         value={value}
         onChange={(event) => onChange(event.target.value)}
       />
+      {hint && <span className="mt-1 block text-xs text-slate-400">{hint}</span>}
     </label>
   )
 }

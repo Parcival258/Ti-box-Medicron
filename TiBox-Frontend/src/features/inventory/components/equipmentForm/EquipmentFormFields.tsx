@@ -11,13 +11,21 @@ export function FieldGroup({ children, title }: { children: ReactNode; title: st
 }
 
 export function Input({
+  hint,
   label,
+  maxLength,
+  min,
+  minLength,
   onChange,
   required,
   type = 'text',
   value,
 }: {
+  hint?: string
   label: string
+  maxLength?: number
+  min?: number
+  minLength?: number
   onChange: (value: string) => void
   required?: boolean
   type?: string
@@ -32,11 +40,15 @@ export function Input({
       <span className="text-slate-500">{label}</span>
       <input
         className="mt-1 w-full rounded-md border border-slate-700 bg-slate-950 px-3 py-2 text-slate-200 outline-none transition focus:border-cyan-500"
+        maxLength={maxLength}
+        min={min}
+        minLength={minLength}
         required={required}
         type={type}
         value={value}
         onChange={(event) => onChange(event.target.value)}
       />
+      {hint && <span className="mt-1 block text-xs text-slate-400">{hint}</span>}
     </label>
   )
 }

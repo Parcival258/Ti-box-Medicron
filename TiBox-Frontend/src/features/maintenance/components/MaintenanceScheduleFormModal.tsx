@@ -36,6 +36,8 @@ type MaintenanceScheduleFormModalProps = {
   onSubmit: (payload: CreateMaintenanceSchedulePayload | CreateMaintenanceSchedulePayload[]) => Promise<void>
 }
 
+const allowedInitialStatuses = new Set(['scheduled', 'pending', 'in_progress', 'rescheduled'])
+
 function responsibleSearchText(responsible: { email?: string; jobTitle?: string | null; name: string }) {
   return [responsible.name, responsible.email, responsible.jobTitle].filter(Boolean).join(' ')
 }
@@ -249,7 +251,9 @@ function MaintenanceScheduleFormContent({
               label="Estado"
               value={form.status}
               onChange={(value) => setField('status', value)}
-              options={catalogs?.statuses ?? fallbackMaintenanceStatuses}
+              options={(catalogs?.statuses ?? fallbackMaintenanceStatuses).filter((item) =>
+                allowedInitialStatuses.has(item.value)
+              )}
             />
           </MaintenanceFieldGroup>
 

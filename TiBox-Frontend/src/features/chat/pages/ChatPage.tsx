@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { formatApiError } from '@/shared/utils/apiErrorMessage'
 import type { ConfirmAction } from '@/app/hooks/useConfirmAction'
 import {
   ContextActionButton,
@@ -68,6 +69,7 @@ export function ChatPage({ chat, currentUserId, requestConfirmation }: ChatPageP
   const [selectedMemberIds, setSelectedMemberIds] = useState<string[]>([])
   const [userSearch, setUserSearch] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [chatError, setChatError] = useState<string | null>(null)
   const messagesContainerRef = useRef<HTMLDivElement | null>(null)
   const lastMessageId = chat.activeMessages.at(-1)?.id
 
@@ -110,29 +112,45 @@ export function ChatPage({ chat, currentUserId, requestConfirmation }: ChatPageP
 
   function handleStartDirect(userId: string) {
     setIsSubmitting(true)
-    chat.startDirectConversation(userId).finally(() => {
-      setIsSubmitting(false)
-      setIsNewChatOpen(false)
-      setIsGroupMode(false)
-      setSelectedMemberIds([])
-      setUserSearch('')
-    })
+    setChatError(null)
+    chat
+      .startDirectConversation(userId)
+      .then(() => {
+        setIsNewChatOpen(false)
+        setIsGroupMode(false)
+        setSelectedMemberIds([])
+        setUserSearch('')
+      })
+      .catch((error) => {
+        setChatError(formatApiError(error, 'No fue posible iniciar la conversación.'))
+      })
+      .finally(() => {
+        setIsSubmitting(false)
+      })
   }
 
   function handleCreateGroup() {
-    if (!groupName.trim() || selectedMemberIds.length < 2) {
+    if (groupName.trim().length < 2 || selectedMemberIds.length < 2) {
       return
     }
 
     setIsSubmitting(true)
-    chat.startGroupConversation(groupName.trim(), selectedMemberIds).finally(() => {
-      setIsSubmitting(false)
-      setGroupName('')
-      setIsNewChatOpen(false)
-      setIsGroupMode(false)
-      setSelectedMemberIds([])
-      setUserSearch('')
-    })
+    setChatError(null)
+    chat
+      .startGroupConversation(groupName.trim(), selectedMemberIds)
+      .then(() => {
+        setGroupName('')
+        setIsNewChatOpen(false)
+        setIsGroupMode(false)
+        setSelectedMemberIds([])
+        setUserSearch('')
+      })
+      .catch((error) => {
+        setChatError(formatApiError(error, 'No fue posible crear el grupo.'))
+      })
+      .finally(() => {
+        setIsSubmitting(false)
+      })
   }
 
   function handleSendMessage(event: FormEvent<HTMLFormElement>) {
@@ -222,7 +240,10 @@ export function ChatPage({ chat, currentUserId, requestConfirmation }: ChatPageP
             <button
               className="chat-page__primary-button"
               type="button"
-              onClick={() => setIsNewChatOpen((current) => !current)}
+              onClick={() => {
+                setChatError(null)
+                setIsNewChatOpen((current) => !current)
+              }}
             >
               Nuevo chat
             </button>
@@ -238,6 +259,7 @@ export function ChatPage({ chat, currentUserId, requestConfirmation }: ChatPageP
                   ].join(' ')}
                   type="button"
                   onClick={() => {
+                    setChatError(null)
                     setIsGroupMode(false)
                     setSelectedMemberIds([])
                   }}
@@ -250,7 +272,10 @@ export function ChatPage({ chat, currentUserId, requestConfirmation }: ChatPageP
                     isGroupMode ? 'chat-page__segment--active' : '',
                   ].join(' ')}
                   type="button"
-                  onClick={() => setIsGroupMode(true)}
+                  onClick={() => {
+                    setChatError(null)
+                    setIsGroupMode(true)
+                  }}
                 >
                   Grupo
                 </button>
@@ -270,19 +295,27 @@ export function ChatPage({ chat, currentUserId, requestConfirmation }: ChatPageP
                 <div className="chat-page__group-form">
                   <input
                     className="chat-page__input"
-                    placeholder="Nombre del grupo"
+                    maxLength={150}
+                    minLength={2}
+                    placeholder="Nombre del grupo (mín. 2 caracteres)"
                     value={groupName}
                     onChange={(event) => setGroupName(event.target.value)}
                   />
                   <button
                     className="chat-page__primary-button chat-page__primary-button--block"
-                    disabled={!groupName.trim() || selectedMemberIds.length < 2 || isSubmitting}
+                    disabled={groupName.trim().length < 2 || selectedMemberIds.length < 2 || isSubmitting}
                     type="button"
                     onClick={handleCreateGroup}
                   >
                     Crear grupo con {selectedMemberIds.length} usuarios
                   </button>
                 </div>
+              )}
+
+              {chatError && (
+                <p className="rounded-md border border-red-900 bg-red-950/30 px-3 py-2 text-xs text-red-200">
+                  {chatError}
+                </p>
               )}
 
               <div className="chat-page__contacts">

@@ -2,6 +2,7 @@ import MaintenanceScheduleService, {
   MaintenanceScheduleValidationError,
 } from '#services/inventory/maintenance_schedule_service'
 import {
+  bulkCreateMaintenanceScheduleValidator,
   createMaintenanceScheduleValidator,
   listMaintenanceScheduleValidator,
   rescheduleMaintenanceScheduleValidator,
@@ -22,6 +23,14 @@ export default class MaintenanceSchedulesController {
     return this.maintenanceScheduleService.catalogs()
   }
 
+  async equipmentOptions() {
+    return this.maintenanceScheduleService.equipmentOptions()
+  }
+
+  async summary() {
+    return this.maintenanceScheduleService.summary()
+  }
+
   async store({ auth, request, response }: HttpContext) {
     const payload = await request.validateUsing(createMaintenanceScheduleValidator)
 
@@ -32,6 +41,21 @@ export default class MaintenanceSchedulesController {
       )
 
       return response.created(schedule)
+    } catch (error) {
+      return this.handleValidationError(error, response)
+    }
+  }
+
+  async storeBulk({ auth, request, response }: HttpContext) {
+    const payload = await request.validateUsing(bulkCreateMaintenanceScheduleValidator)
+
+    try {
+      const schedules = await this.maintenanceScheduleService.createBulk(
+        payload.schedules,
+        this.auditContext({ auth, request })
+      )
+
+      return response.created(schedules)
     } catch (error) {
       return this.handleValidationError(error, response)
     }
@@ -68,55 +92,71 @@ export default class MaintenanceSchedulesController {
   }
 
   async cancel({ auth, params, request, response }: HttpContext) {
-    const schedule = await this.maintenanceScheduleService.cancel(
-      params.id,
-      this.auditContext({ auth, request })
-    )
+    try {
+      const schedule = await this.maintenanceScheduleService.cancel(
+        params.id,
+        this.auditContext({ auth, request })
+      )
 
-    if (!schedule) {
-      return response.notFound({ message: 'Maintenance schedule not found' })
+      if (!schedule) {
+        return response.notFound({ message: 'Maintenance schedule not found' })
+      }
+
+      return schedule
+    } catch (error) {
+      return this.handleValidationError(error, response)
     }
-
-    return schedule
   }
 
   async markPending({ auth, params, request, response }: HttpContext) {
-    const schedule = await this.maintenanceScheduleService.markPending(
-      params.id,
-      this.auditContext({ auth, request })
-    )
+    try {
+      const schedule = await this.maintenanceScheduleService.markPending(
+        params.id,
+        this.auditContext({ auth, request })
+      )
 
-    if (!schedule) {
-      return response.notFound({ message: 'Maintenance schedule not found' })
+      if (!schedule) {
+        return response.notFound({ message: 'Maintenance schedule not found' })
+      }
+
+      return schedule
+    } catch (error) {
+      return this.handleValidationError(error, response)
     }
-
-    return schedule
   }
 
   async start({ auth, params, request, response }: HttpContext) {
-    const schedule = await this.maintenanceScheduleService.start(
-      params.id,
-      this.auditContext({ auth, request })
-    )
+    try {
+      const schedule = await this.maintenanceScheduleService.start(
+        params.id,
+        this.auditContext({ auth, request })
+      )
 
-    if (!schedule) {
-      return response.notFound({ message: 'Maintenance schedule not found' })
+      if (!schedule) {
+        return response.notFound({ message: 'Maintenance schedule not found' })
+      }
+
+      return schedule
+    } catch (error) {
+      return this.handleValidationError(error, response)
     }
-
-    return schedule
   }
 
   async finish({ auth, params, request, response }: HttpContext) {
-    const schedule = await this.maintenanceScheduleService.finish(
-      params.id,
-      this.auditContext({ auth, request })
-    )
+    try {
+      const schedule = await this.maintenanceScheduleService.finish(
+        params.id,
+        this.auditContext({ auth, request })
+      )
 
-    if (!schedule) {
-      return response.notFound({ message: 'Maintenance schedule not found' })
+      if (!schedule) {
+        return response.notFound({ message: 'Maintenance schedule not found' })
+      }
+
+      return schedule
+    } catch (error) {
+      return this.handleValidationError(error, response)
     }
-
-    return schedule
   }
 
   async reschedule({ auth, params, request, response }: HttpContext) {

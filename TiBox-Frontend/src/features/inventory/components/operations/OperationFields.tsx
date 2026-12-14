@@ -18,17 +18,23 @@ export function OperationSection({ children, title }: { children: ReactNode; tit
 
 export function Input({
   label,
+  maxLength,
+  minLength,
   onChange,
+  required,
   type = 'text',
   value,
 }: {
   label: string
+  maxLength?: number
+  minLength?: number
   onChange: (value: string) => void
+  required?: boolean
   type?: string
   value: string
 }) {
   if (type === 'date') {
-    return <DateInput label={label} value={value} onChange={onChange} />
+    return <DateInput label={label} required={required} value={value} onChange={onChange} />
   }
 
   return (
@@ -36,6 +42,9 @@ export function Input({
       <span className="text-slate-500">{label}</span>
       <input
         className="mt-1 w-full rounded-md border border-slate-700 bg-slate-950 px-3 py-2 text-slate-200 outline-none transition focus:border-cyan-500"
+        maxLength={maxLength}
+        minLength={minLength}
+        required={required}
         type={type}
         value={value}
         onChange={(event) => onChange(event.target.value)}
@@ -173,11 +182,17 @@ export function SearchableSelect({
 
 export function Textarea({
   label,
+  maxLength,
+  minLength,
   onChange,
+  required,
   value,
 }: {
   label: string
+  maxLength?: number
+  minLength?: number
   onChange: (value: string) => void
+  required?: boolean
   value: string
 }) {
   return (
@@ -185,6 +200,9 @@ export function Textarea({
       <span className="text-slate-500">{label}</span>
       <textarea
         className="mt-1 min-h-20 w-full resize-y rounded-md border border-slate-700 bg-slate-950 px-3 py-2 text-slate-200 outline-none transition focus:border-cyan-500"
+        maxLength={maxLength}
+        minLength={minLength}
+        required={required}
         value={value}
         onChange={(event) => onChange(event.target.value)}
       />

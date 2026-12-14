@@ -1,0 +1,157 @@
+import { BaseSchema } from '@adonisjs/lucid/schema'
+
+export default class extends BaseSchema {
+  async up() {
+    const uuidDefault = this.raw('uuid_generate_v4()')
+
+    await this.db.rawQuery('create sequence if not exists support_ticket_number_seq')
+
+    this.schema.createTable('support_categories', (table) => {
+      table.uuid('id').primary().defaultTo(uuidDefault)
+      table.string('name', 120).notNullable()
+      table.string('slug', 120).notNullable().unique()
+      table.text('description').nullable()
+      table.string('color', 30).nullable()
+      table.boolean('is_active').notNullable().defaultTo(true)
+      table.integer('sort_order').notNullable().defaultTo(0)
+      table.timestamp('created_at').notNullable().defaultTo(this.now())
+      table.timestamp('updated_at').notNullable().defaultTo(this.now())
+    })
+
+    this.schema.createTable('support_subtypes', (table) => {
+      table.uuid('id').primary().defaultTo(uuidDefault)
+      table
+        .uuid('category_id')
+        .notNullable()
+        .references('id')
+        .inTable('support_categories')
+        .onDelete('CASCADE')
+      table.string('name', 150).notNullable()
+      table.string('slug', 150).notNullable()
+      table.text('description').nullable()
+      table.string('default_priority', 20).notNullable().defaultTo('medium')
+      table.boolean('is_active').notNullable().defaultTo(true)
+      table.integer('sort_order').notNullable().defaultTo(0)
+      table.timestamp('created_at').notNullable().defaultTo(this.now())
+      table.timestamp('updated_at').notNullable().defaultTo(this.now())
+      table.unique(['category_id', 'slug'], { indexName: 'uq_support_subtype_category_slug' })
+    })
+
+    this.schema.createTable('support_tickets', (table) => {
+      table.uuid('id').primary().defaultTo(uuidDefault)
+      table
+        .integer('ticket_number')
+        .notNullable()
+        .unique()
+        .defaultTo(this.raw("nextval('support_ticket_number_seq')"))
+      table.string('title', 200).notNullable()
+      table.text('problem_summary').notNullable()
+      table.text('resolution_summary').nullable()
+      table
+        .uuid('category_id')
+        .nullable()
+        .references('id')
+        .inTable('support_categories')
+        .onDelete('SET NULL')
+      table
+        .uuid('subtype_id')
+        .nullable()
+        .references('id')
+        .inTable('support_subtypes')
+        .onDelete('SET NULL')
+      table.string('priority', 20).notNullable().defaultTo('medium')
+      table.string('status', 20).notNullable().defaultTo('open')
+      table.string('source', 30).notNullable().defaultTo('manual')
+      table
+        .uuid('headquarter_id')
+        .nullable()
+        .references('id')
+        .inTable('headquarters')
+        .onDelete('SET NULL')
+      table
+        .uuid('location_id')
+        .nullable()
+        .references('id')
+        .inTable('locations')
+        .onDelete('SET NULL')
+      table
+        .uuid('equipment_id')
+        .nullable()
+        .references('id')
+        .inTable('equipment')
+        .onDelete('SET NULL')
+      table
+        .uuid('failure_report_id')
+        .nullable()
+        .references('id')
+        .inTable('failure_reports')
+        .onDelete('SET NULL')
+      table
+        .uuid('maintenance_record_id')
+        .nullable()
+        .references('id')
+        .inTable('maintenance_records')
+        .onDelete('SET NULL')
+      table
+        .uuid('requester_user_id')
+        .nullable()
+        .references('id')
+        .inTable('users')
+        .onDelete('SET NULL')
+      table.string('requester_name', 150).nullable()
+      table.uuid('handled_by').nullable().references('id').inTable('users').onDelete('SET NULL')
+      table.uuid('created_by').nullable().references('id').inTable('users').onDelete('SET NULL')
+      table.integer('duration_minutes').nullable()
+      table.timestamp('occurred_at').notNullable().defaultTo(this.now())
+      table.timestamp('resolved_at').nullable()
+      table.text('raw_transcript').nullable()
+      table.string('ai_provider', 40).nullable()
+      table.decimal('ai_confidence', 4, 3).nullable()
+      table.jsonb('ai_extracted_payload').nullable()
+      table.string('audio_file_path', 500).nullable()
+      table.string('audio_file_name', 255).nullable()
+      table.string('audio_mime_type', 100).nullable()
+      table.bigInteger('audio_size_bytes').nullable()
+      table.string('telegram_chat_id', 64).nullable()
+      table.string('telegram_message_id', 64).nullable()
+      table.timestamp('created_at').notNullable().defaultTo(this.now())
+      table.timestamp('updated_at').notNullable().defaultTo(this.now())
+      table.timestamp('deleted_at').nullable()
+
+      table.index(['status', 'occurred_at'], 'idx_support_tickets_status_occurred')
+      table.index(['category_id', 'subtype_id'], 'idx_support_tickets_category_subtype')
+      table.index(['headquarter_id'], 'idx_support_tickets_headquarter')
+      table.index(['handled_by'], 'idx_support_tickets_handled_by')
+      table.index(['equipment_id'], 'idx_support_tickets_equipment')
+    })
+
+    this.schema.createTable('user_telegram_links', (table) => {
+      table.uuid('id').primary().defaultTo(uuidDefault)
+      table
+        .uuid('user_id')
+        .notNullable()
+        .unique()
+        .references('id')
+        .inTable('users')
+        .onDelete('CASCADE')
+      table.string('telegram_chat_id', 64).nullable().unique()
+      table.string('telegram_user_id', 64).nullable()
+      table.string('telegram_username', 120).nullable()
+      table.string('telegram_first_name', 120).nullable()
+      table.string('link_code', 16).nullable().unique()
+      table.timestamp('link_code_expires_at').nullable()
+      table.timestamp('linked_at').nullable()
+      table.boolean('is_active').notNullable().defaultTo(true)
+      table.timestamp('created_at').notNullable().defaultTo(this.now())
+      table.timestamp('updated_at').notNullable().defaultTo(this.now())
+    })
+  }
+
+  async down() {
+    this.schema.dropTableIfExists('user_telegram_links')
+    this.schema.dropTableIfExists('support_tickets')
+    this.schema.dropTableIfExists('support_subtypes')
+    this.schema.dropTableIfExists('support_categories')
+    await this.db.rawQuery('drop sequence if exists support_ticket_number_seq')
+  }
+}

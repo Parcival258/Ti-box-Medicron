@@ -1087,6 +1087,32 @@ export interface Registry {
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/inventory/maintenance_schedules_controller').default['catalogs']>>>
     }
   }
+  'inventory.maintenance.schedules.equipment_options': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/maintenance/schedules/equipment-options'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/inventory/maintenance_schedules_controller').default['equipmentOptions']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/inventory/maintenance_schedules_controller').default['equipmentOptions']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/inventory/maintenance_schedules_controller').default['equipmentOptions']>>>
+    }
+  }
+  'inventory.maintenance.schedules.summary': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/maintenance/schedules/summary'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/inventory/maintenance_schedules_controller').default['summary']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/inventory/maintenance_schedules_controller').default['summary']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/inventory/maintenance_schedules_controller').default['summary']>>>
+    }
+  }
   'inventory.maintenance.schedules.index': {
     methods: ["GET","HEAD"]
     pattern: '/api/v1/maintenance/schedules'
@@ -1098,6 +1124,19 @@ export interface Registry {
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/inventory/maintenance_schedules_controller').default['index']>>>
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/inventory/maintenance_schedules_controller').default['index']>>> | { status: 422; response: { errors: SimpleError[] } }
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/inventory/maintenance_schedules_controller').default['index']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'inventory.maintenance.schedules.bulk': {
+    methods: ["POST"]
+    pattern: '/api/v1/maintenance/schedules/bulk'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/maintenance').bulkCreateMaintenanceScheduleValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/maintenance').bulkCreateMaintenanceScheduleValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/inventory/maintenance_schedules_controller').default['storeBulk']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/inventory/maintenance_schedules_controller').default['storeBulk']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/inventory/maintenance_schedules_controller').default['storeBulk']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
   'inventory.maintenance.schedules.store': {
@@ -1215,6 +1254,19 @@ export interface Registry {
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/inventory/maintenance_schedules_controller').default['reschedule']>>>
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/inventory/maintenance_schedules_controller').default['reschedule']>>> | { status: 422; response: { errors: SimpleError[] } }
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/inventory/maintenance_schedules_controller').default['reschedule']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'inventory.maintenance.records.metrics': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/maintenance/records/metrics'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: ExtractQueryForGet<InferInput<(typeof import('#validators/maintenance').listMaintenanceRecordValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/inventory/maintenance_records_controller').default['metrics']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/inventory/maintenance_records_controller').default['metrics']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/inventory/maintenance_records_controller').default['metrics']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
   'inventory.maintenance.records.index': {
@@ -1475,6 +1527,461 @@ export interface Registry {
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/inventory/failure_reports_controller').default['close']>>>
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/inventory/failure_reports_controller').default['close']>>> | { status: 422; response: { errors: SimpleError[] } }
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/inventory/failure_reports_controller').default['close']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'inventory.failure_reports.maintenance.store': {
+    methods: ["POST"]
+    pattern: '/api/v1/failure-reports/:id/maintenance'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/inventory/failure_reports_controller').default['createMaintenance']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/inventory/failure_reports_controller').default['createMaintenance']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/inventory/failure_reports_controller').default['createMaintenance']>>>
+    }
+  }
+  'support.categories.index': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/support/categories'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/support/support_categories_controller').default['index']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/support/support_categories_controller').default['index']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/support/support_categories_controller').default['index']>>>
+    }
+  }
+  'support.categories.store': {
+    methods: ["POST"]
+    pattern: '/api/v1/support/categories'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/support').createSupportCategoryValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/support').createSupportCategoryValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/support/support_categories_controller').default['storeCategory']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/support/support_categories_controller').default['storeCategory']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/support/support_categories_controller').default['storeCategory']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'support.categories.update': {
+    methods: ["PATCH"]
+    pattern: '/api/v1/support/categories/:id'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/support').updateSupportCategoryValidator)>>
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: ExtractQuery<InferInput<(typeof import('#validators/support').updateSupportCategoryValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/support/support_categories_controller').default['updateCategory']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/support/support_categories_controller').default['updateCategory']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/support/support_categories_controller').default['updateCategory']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'support.subtypes.store': {
+    methods: ["POST"]
+    pattern: '/api/v1/support/subtypes'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/support').createSupportSubtypeValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/support').createSupportSubtypeValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/support/support_categories_controller').default['storeSubtype']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/support/support_categories_controller').default['storeSubtype']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/support/support_categories_controller').default['storeSubtype']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'support.subtypes.update': {
+    methods: ["PATCH"]
+    pattern: '/api/v1/support/subtypes/:id'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/support').updateSupportSubtypeValidator)>>
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: ExtractQuery<InferInput<(typeof import('#validators/support').updateSupportSubtypeValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/support/support_categories_controller').default['updateSubtype']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/support/support_categories_controller').default['updateSubtype']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/support/support_categories_controller').default['updateSubtype']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'support.dashboard': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/support/dashboard'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: ExtractQueryForGet<InferInput<(typeof import('#validators/support').supportDashboardQueryValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/support/support_reports_controller').default['dashboard']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/support/support_reports_controller').default['dashboard']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/support/support_reports_controller').default['dashboard']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'support.reports.index': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/support/reports'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: ExtractQueryForGet<InferInput<(typeof import('#validators/support').supportReportQueryValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/support/support_reports_controller').default['report']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/support/support_reports_controller').default['report']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/support/support_reports_controller').default['report']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'support.reports.export': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/support/reports/export'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: ExtractQueryForGet<InferInput<(typeof import('#validators/support').supportReportQueryValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/support/support_reports_controller').default['exportCsv']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/support/support_reports_controller').default['exportCsv']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/support/support_reports_controller').default['exportCsv']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'support.reports.executive_summary': {
+    methods: ["POST"]
+    pattern: '/api/v1/support/reports/executive-summary'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/support').supportReportQueryValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/support').supportReportQueryValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/support/support_reports_controller').default['executiveSummary']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/support/support_reports_controller').default['executiveSummary']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/support/support_reports_controller').default['executiveSummary']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'support.tickets.index': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/support/tickets'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: ExtractQueryForGet<InferInput<(typeof import('#validators/support').listSupportTicketsValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/support/support_tickets_controller').default['index']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/support/support_tickets_controller').default['index']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/support/support_tickets_controller').default['index']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'support.tickets.store': {
+    methods: ["POST"]
+    pattern: '/api/v1/support/tickets'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/support').createSupportTicketValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/support').createSupportTicketValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/support/support_tickets_controller').default['store']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/support/support_tickets_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/support/support_tickets_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'support.tickets.from_voice': {
+    methods: ["POST"]
+    pattern: '/api/v1/support/tickets/from-voice'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/support/support_tickets_controller').default['fromVoice']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/support/support_tickets_controller').default['fromVoice']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/support/support_tickets_controller').default['fromVoice']>>>
+    }
+  }
+  'support.tickets.from_text': {
+    methods: ["POST"]
+    pattern: '/api/v1/support/tickets/from-text'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/support').supportFromTextValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/support').supportFromTextValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/support/support_tickets_controller').default['fromText']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/support/support_tickets_controller').default['fromText']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/support/support_tickets_controller').default['fromText']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'support.tickets.show': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/support/tickets/:id'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/support/support_tickets_controller').default['show']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/support/support_tickets_controller').default['show']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/support/support_tickets_controller').default['show']>>>
+    }
+  }
+  'support.tickets.update': {
+    methods: ["PATCH"]
+    pattern: '/api/v1/support/tickets/:id'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/support').updateSupportTicketValidator)>>
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: ExtractQuery<InferInput<(typeof import('#validators/support').updateSupportTicketValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/support/support_tickets_controller').default['update']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/support/support_tickets_controller').default['update']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/support/support_tickets_controller').default['update']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'support.tickets.confirm': {
+    methods: ["PATCH"]
+    pattern: '/api/v1/support/tickets/:id/confirm'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/support').confirmSupportTicketValidator)>>
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: ExtractQuery<InferInput<(typeof import('#validators/support').confirmSupportTicketValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/support/support_tickets_controller').default['confirm']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/support/support_tickets_controller').default['confirm']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/support/support_tickets_controller').default['confirm']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'support.tickets.resolve': {
+    methods: ["PATCH"]
+    pattern: '/api/v1/support/tickets/:id/resolve'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/support').resolveSupportTicketValidator)>>
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: ExtractQuery<InferInput<(typeof import('#validators/support').resolveSupportTicketValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/support/support_tickets_controller').default['resolve']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/support/support_tickets_controller').default['resolve']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/support/support_tickets_controller').default['resolve']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'support.tickets.escalate': {
+    methods: ["POST"]
+    pattern: '/api/v1/support/tickets/:id/escalate'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/support/support_tickets_controller').default['escalate']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/support/support_tickets_controller').default['escalate']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/support/support_tickets_controller').default['escalate']>>>
+    }
+  }
+  'support.tickets.audio': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/support/tickets/:id/audio'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/support/support_tickets_controller').default['audio']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/support/support_tickets_controller').default['audio']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/support/support_tickets_controller').default['audio']>>>
+    }
+  }
+  'support.tickets.destroy': {
+    methods: ["DELETE"]
+    pattern: '/api/v1/support/tickets/:id'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/support/support_tickets_controller').default['destroy']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/support/support_tickets_controller').default['destroy']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/support/support_tickets_controller').default['destroy']>>>
+    }
+  }
+  'support.integrations.status': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/support/integrations/status'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/support/support_integrations_controller').default['status']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/support/support_integrations_controller').default['status']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/support/support_integrations_controller').default['status']>>>
+    }
+  }
+  'support.integrations.config.show': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/support/integrations/config'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/support/support_integrations_controller').default['getConfig']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/support/support_integrations_controller').default['getConfig']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/support/support_integrations_controller').default['getConfig']>>>
+    }
+  }
+  'support.integrations.config.update': {
+    methods: ["PUT"]
+    pattern: '/api/v1/support/integrations/config'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/support').updateAiIntegrationConfigValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/support').updateAiIntegrationConfigValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/support/support_integrations_controller').default['updateConfig']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/support/support_integrations_controller').default['updateConfig']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/support/support_integrations_controller').default['updateConfig']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'support.integrations.test': {
+    methods: ["POST"]
+    pattern: '/api/v1/support/integrations/test'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/support').testAiConnectionValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/support').testAiConnectionValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/support/support_integrations_controller').default['testConnection']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/support/support_integrations_controller').default['testConnection']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/support/support_integrations_controller').default['testConnection']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'support.telegram.link.show': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/support/telegram/link'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/support/support_integrations_controller').default['telegramLinkStatus']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/support/support_integrations_controller').default['telegramLinkStatus']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/support/support_integrations_controller').default['telegramLinkStatus']>>>
+    }
+  }
+  'support.telegram.link.code': {
+    methods: ["POST"]
+    pattern: '/api/v1/support/telegram/link-code'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/support/support_integrations_controller').default['generateTelegramCode']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/support/support_integrations_controller').default['generateTelegramCode']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/support/support_integrations_controller').default['generateTelegramCode']>>>
+    }
+  }
+  'support.telegram.link.destroy': {
+    methods: ["DELETE"]
+    pattern: '/api/v1/support/telegram/link'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/support/support_integrations_controller').default['unlinkTelegram']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/support/support_integrations_controller').default['unlinkTelegram']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/support/support_integrations_controller').default['unlinkTelegram']>>>
+    }
+  }
+  'internal.support.catalog_context': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/internal/support/catalog-context'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/support/internal_support_controller').default['catalogContext']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/support/internal_support_controller').default['catalogContext']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/support/internal_support_controller').default['catalogContext']>>>
+    }
+  }
+  'internal.support.telegram.verify_link': {
+    methods: ["POST"]
+    pattern: '/api/v1/internal/support/telegram/verify-link'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/support/internal_support_controller').default['verifyTelegramLink']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/support/internal_support_controller').default['verifyTelegramLink']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/support/internal_support_controller').default['verifyTelegramLink']>>>
+    }
+  }
+  'internal.support.telegram.user': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/internal/support/telegram/user/:chatId'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { chatId: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/support/internal_support_controller').default['getUserByTelegramChat']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/support/internal_support_controller').default['getUserByTelegramChat']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/support/internal_support_controller').default['getUserByTelegramChat']>>>
+    }
+  }
+  'internal.support.tickets.from_telegram': {
+    methods: ["POST"]
+    pattern: '/api/v1/internal/support/tickets/from-telegram'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/support/internal_support_controller').default['createTicketFromTelegram']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/support/internal_support_controller').default['createTicketFromTelegram']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/support/internal_support_controller').default['createTicketFromTelegram']>>>
+    }
+  }
+  'internal.support.tickets.telegram_action': {
+    methods: ["POST"]
+    pattern: '/api/v1/internal/support/tickets/:id/telegram-action'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/support/internal_support_controller').default['applyTelegramAction']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/support/internal_support_controller').default['applyTelegramAction']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/support/internal_support_controller').default['applyTelegramAction']>>>
+    }
+  }
+  'internal.support.telegram.pending': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/internal/support/telegram/pending/:chatId'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { chatId: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/support/internal_support_controller').default['listPendingForTelegram']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/support/internal_support_controller').default['listPendingForTelegram']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/support/internal_support_controller').default['listPendingForTelegram']>>>
+    }
+  }
+  'internal.support.telegram.summary': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/internal/support/telegram/summary/:chatId'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { chatId: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/support/internal_support_controller').default['weeklySummaryForTelegram']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/support/internal_support_controller').default['weeklySummaryForTelegram']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/support/internal_support_controller').default['weeklySummaryForTelegram']>>>
     }
   }
 }

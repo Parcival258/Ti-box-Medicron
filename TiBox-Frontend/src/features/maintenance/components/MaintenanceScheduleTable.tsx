@@ -19,6 +19,7 @@ type MaintenanceScheduleTableProps = {
     schedule: MaintenanceSchedule,
     position: { x: number; y: number },
   ) => void
+  onOpenProcess: (schedule: MaintenanceSchedule) => void
 }
 
 export function MaintenanceScheduleTable({
@@ -28,6 +29,7 @@ export function MaintenanceScheduleTable({
   status,
   onFinish,
   onOpenContextMenu,
+  onOpenProcess,
 }: MaintenanceScheduleTableProps) {
   if (status === 'loading') {
     return (
@@ -48,7 +50,7 @@ export function MaintenanceScheduleTable({
   if (openSchedules.length === 0) {
     return (
       <div className="px-4 py-12 text-center text-sm text-slate-400">
-        No hay mantenimientos abiertos.
+        No hay mantenimientos para mostrar.
       </div>
     )
   }
@@ -56,43 +58,52 @@ export function MaintenanceScheduleTable({
   return (
     <>
     <div className="grid gap-3 p-3 md:hidden">
-      {openSchedules.map((schedule) => (
-        <article
-          className="rounded-lg border border-slate-800 bg-slate-950/70 p-3"
-          key={schedule.id}
-        >
-          <div className="flex flex-wrap items-start justify-between gap-2">
-            <div>
-              <p className="text-sm font-semibold text-white">{scheduleEquipmentName(schedule)}</p>
-              <p className="mt-1 text-xs text-slate-500">{formatDate(schedule.scheduledFor)}</p>
+      {openSchedules.map((schedule) => {
+        const isTerminal = schedule.status === 'completed' || schedule.status === 'cancelled'
+
+        return (
+          <article
+            className="rounded-lg border border-slate-800 bg-slate-950/70 p-3"
+            key={schedule.id}
+          >
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div>
+                <p className="text-sm font-semibold text-white">{scheduleEquipmentName(schedule)}</p>
+                <p className="mt-1 text-xs text-slate-500">{formatDate(schedule.scheduledFor)}</p>
+              </div>
+              <MaintenanceStatusBadge
+                value={schedule.statusLabel ?? maintenanceStatusLabel(schedule.status)}
+              />
             </div>
-            <MaintenanceStatusBadge
-              value={schedule.statusLabel ?? maintenanceStatusLabel(schedule.status)}
-            />
-          </div>
-          <dl className="mt-3 grid grid-cols-2 gap-2 text-xs">
-            <div>
-              <dt className="text-slate-500">Tipo</dt>
-              <dd className="mt-0.5 text-slate-300">
-                {schedule.maintenanceTypeLabel ?? maintenanceTypeLabel(schedule.maintenanceType)}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-slate-500">Prioridad</dt>
-              <dd className="mt-0.5 text-slate-300">
-                {schedule.priorityLabel ?? priorityLabel(schedule.priority)}
-              </dd>
-            </div>
-            <div className="col-span-2">
-              <dt className="text-slate-500">Técnico</dt>
-              <dd className="mt-0.5 text-slate-300">
-                {schedule.assignedTechnician?.name ?? 'Sin asignar'}
-              </dd>
-            </div>
-          </dl>
-          {(canClose || canManageActions) && (
-            <div className="mt-3 flex items-center gap-2">
-              {canClose && (
+            <dl className="mt-3 grid grid-cols-2 gap-2 text-xs">
+              <div>
+                <dt className="text-slate-500">Tipo</dt>
+                <dd className="mt-0.5 text-slate-300">
+                  {schedule.maintenanceTypeLabel ?? maintenanceTypeLabel(schedule.maintenanceType)}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-slate-500">Prioridad</dt>
+                <dd className="mt-0.5 text-slate-300">
+                  {schedule.priorityLabel ?? priorityLabel(schedule.priority)}
+                </dd>
+              </div>
+              <div className="col-span-2">
+                <dt className="text-slate-500">Técnico</dt>
+                <dd className="mt-0.5 text-slate-300">
+                  {schedule.assignedTechnician?.name ?? 'Sin asignar'}
+                </dd>
+              </div>
+            </dl>
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <button
+                className="rounded-md border border-slate-700 px-3 py-1.5 text-sm font-medium text-slate-200 transition hover:border-cyan-400 hover:text-white"
+                type="button"
+                onClick={() => onOpenProcess(schedule)}
+              >
+                Abrir proceso
+              </button>
+              {canClose && !isTerminal && (
                 <button
                   className="rounded-md border border-cyan-700 px-3 py-1.5 text-sm font-medium text-cyan-100 transition hover:border-cyan-400"
                   type="button"
@@ -108,9 +119,9 @@ export function MaintenanceScheduleTable({
                 />
               )}
             </div>
-          )}
-        </article>
-      ))}
+          </article>
+        )
+      })}
     </div>
     <div className="hidden overflow-x-auto md:block">
       <table className="w-full min-w-[860px] text-left text-sm">
@@ -135,15 +146,11 @@ export function MaintenanceScheduleTable({
               key={schedule.id}
               className="app-click-row border-t border-slate-800"
               tabIndex={0}
-              onClick={() => {
-                if (canClose) {
-                  onFinish(schedule)
-                }
-              }}
+              onClick={() => onOpenProcess(schedule)}
               onKeyDown={(event) => {
-                if (canClose && (event.key === 'Enter' || event.key === ' ')) {
+                if (event.key === 'Enter' || event.key === ' ') {
                   event.preventDefault()
-                  onFinish(schedule)
+                  onOpenProcess(schedule)
                 }
               }}
               onContextMenu={(event) => {

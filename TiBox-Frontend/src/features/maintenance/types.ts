@@ -7,6 +7,13 @@ export type CatalogItem = {
 
 export type MaintenanceSchedule = {
   id: string
+  maintenanceScheduleId?: string | null
+  maintenanceSchedule?: {
+    id: string
+    frequencyMonths: number | null
+    assignedTechnicianId?: string | null
+    notes?: string | null
+  } | null
   maintenanceType: string
   maintenanceTypeLabel?: string
   status: string
@@ -37,8 +44,33 @@ export type CreateMaintenanceSchedulePayload = {
   notes?: string
 }
 
+export type MaintenanceChecklistItem = {
+  checked: boolean
+  id: string
+  label: string
+  notes?: string
+}
+
+export type MaintenanceRecordMetrics = {
+  avgResolutionHours: number | null
+  completed: number
+  complianceRate: number
+  open: number
+  total: number
+  totalComponentsCost: number
+  totalCost: number
+  totalServiceCost: number
+}
+
 export type MaintenanceRecord = {
   id: string
+  maintenanceScheduleId?: string | null
+  maintenanceSchedule?: {
+    id: string
+    frequencyMonths: number | null
+    assignedTechnicianId?: string | null
+    notes?: string | null
+  } | null
   maintenanceType: string
   status: string
   priority: string
@@ -70,10 +102,21 @@ export type MaintenanceRecord = {
   cost: string | null
   componentsCost: string | null
   softwareWork: string | null
+  checklist?: MaintenanceChecklistItem[] | null
   finalEquipmentState: string | null
   receivedByName: string | null
+  receivedSignatureImage?: string | null
   finalDestination: string | null
   nextMaintenanceAt: string | null
+  failureReports?: Array<{
+    id: string
+    title: string
+    description: string
+    status: string
+    priority: string
+    createdAt: string
+    closedAt: string | null
+  }>
 }
 
 export type MaintenanceStage = 'reception' | 'execution' | 'closure'
@@ -108,13 +151,40 @@ export type CreateMaintenanceRecordPayload = {
 }
 
 export type MaintenanceFilters = {
+  currentStage?: string
   equipmentGroupId?: string
   headquarterId?: string
   maintenanceScheduleId?: string
   maintenanceType?: 'preventive' | 'corrective'
+  page?: number
+  performedBy?: string
+  perPage?: number
+  priority?: string
   scheduledFrom?: string
   scheduledTo?: string
+  search?: string
   status?: string
+}
+
+export type MaintenanceScheduleFilters = {
+  assignedTechnicianId?: string
+  maintenanceType?: string
+  openOnly?: boolean
+  page?: number
+  perPage?: number
+  priority?: string
+  scheduledFrom?: string
+  scheduledTo?: string
+  search?: string
+  status?: string
+}
+
+export type MaintenanceScheduleSummary = {
+  inProgress: number
+  open: number
+  overdue: number
+  scheduled: number
+  tomorrow: number
 }
 
 export type MaintenanceAttachment = {
@@ -140,6 +210,11 @@ export type EquipmentGroup = {
   id: string
   name: string
   description: string | null
+  progress?: {
+    completed: number
+    percent: number
+    total: number
+  }
   equipment: Array<{
     id: string
     internalCode: string
@@ -164,6 +239,8 @@ export type FinishMaintenanceSchedulePayload = {
   partsReplaced?: string
   performedAt?: string
   performedBy?: string
+  receivedSignatureImage?: string
+  scheduleNextMaintenance?: boolean
 }
 
 export type MaintenanceScheduleCatalogs = {

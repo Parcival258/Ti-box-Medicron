@@ -30,7 +30,7 @@ export function AppOverlays({ confirmation, workspace }: AppOverlaysProps) {
       />
       <MaintenanceScheduleFormModal
         catalogs={state.maintenanceCatalogs}
-        equipment={state.equipment}
+        equipment={state.maintenanceEquipment}
         equipmentCatalogs={state.equipmentCatalogs}
         equipmentGroups={state.equipmentGroups}
         initialGroupId={state.scheduleFormGroupId}

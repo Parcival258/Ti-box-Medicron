@@ -1,3 +1,5 @@
+import { ApiError } from '@/shared/services/api'
+import { formatApiError } from '@/shared/utils/apiErrorMessage'
 import type { User, UserPayload } from '../types'
 
 export type UserForm = {
@@ -50,4 +52,23 @@ export function userFormToPayload(form: UserForm): UserPayload {
 
 function optional(value: string) {
   return value.trim() || undefined
+}
+
+export function resolveUserSubmitError(error: unknown): string {
+  if (error instanceof ApiError && error.status === 422) {
+    const formatted = formatApiError(
+      error,
+      'Revisa los datos ingresados. La contraseña debe tener mínimo 8 caracteres con al menos una letra y un número.'
+    )
+    return formatted
+  }
+
+  return formatApiError(
+    error,
+    'No fue posible guardar el usuario. Revisa los datos ingresados o tus permisos.',
+    {
+      conflictMessage: 'Ya existe un usuario registrado con este correo.',
+      forbiddenMessage: 'No tienes permisos para guardar usuarios.',
+    }
+  )
 }

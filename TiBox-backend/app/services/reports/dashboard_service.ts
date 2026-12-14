@@ -17,7 +17,7 @@ export default class DashboardService {
       )
     const upcomingMaintenanceQuery = db
       .from('maintenance_schedules')
-      .whereIn('status', ['scheduled', 'pending'])
+      .whereIn('status', ['scheduled', 'pending', 'rescheduled'])
       .whereBetween('scheduled_for', [
         db.raw('current_date'),
         db.raw("current_date + interval '30 days'"),
@@ -25,7 +25,7 @@ export default class DashboardService {
       .count('* as total')
     const overdueMaintenanceQuery = db
       .from('maintenance_schedules')
-      .whereIn('status', ['scheduled', 'pending', 'overdue'])
+      .whereIn('status', ['scheduled', 'pending', 'rescheduled', 'overdue'])
       .where('scheduled_for', '<', db.raw('current_date'))
       .count('* as total')
     const leaseExpirationsQuery = db

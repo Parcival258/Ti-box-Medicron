@@ -134,6 +134,31 @@ export default class extends BaseSeeder {
         slug: 'system_logs.manage',
         description: 'Permite consultar y limpiar errores tecnicos del sistema.',
       },
+      {
+        name: 'Ver casos de soporte',
+        slug: 'support_tickets.view',
+        description: 'Permite consultar los casos de soporte y seguimiento.',
+      },
+      {
+        name: 'Crear casos de soporte',
+        slug: 'support_tickets.create',
+        description: 'Permite registrar casos de soporte manualmente o por voz.',
+      },
+      {
+        name: 'Gestionar casos de soporte',
+        slug: 'support_tickets.manage',
+        description: 'Permite editar, confirmar, resolver y administrar el catalogo de soporte.',
+      },
+      {
+        name: 'Ver informes de soporte',
+        slug: 'support_reports.view',
+        description: 'Permite consultar el dashboard y los informes trimestrales y anuales de soporte.',
+      },
+      {
+        name: 'Configurar integraciones de IA y Telegram',
+        slug: 'support_integrations.manage',
+        description: 'Permite administrar el microservicio de IA (Gemini/Local) y el bot de Telegram.',
+      },
     ])
   }
 }

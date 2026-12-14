@@ -1,4 +1,5 @@
 import { AppNavigation } from './components/AppNavigation'
+import { VoiceCaptureFab } from '@/features/support/components/VoiceCaptureFab'
 import {
   DashboardHeader,
   MetricGrid,
@@ -93,6 +94,7 @@ export function AuthenticatedApp({ authStatus, onLogout, user }: AuthenticatedAp
     }
   }
 
+  const canViewSupport = permissions.canViewSupportTickets || permissions.canViewSupportReports
   const requestedView = viewFromPath(location.pathname)
   const canOpenRequestedView =
     requestedView !== null &&
@@ -102,6 +104,7 @@ export function AuthenticatedApp({ authStatus, onLogout, user }: AuthenticatedAp
     (requestedView !== 'users' || permissions.canManageUsers) &&
     (requestedView !== 'systemLogs' || permissions.canManageSystemLogs) &&
     (requestedView !== 'auditLogs' || permissions.canViewAuditLogs) &&
+    (requestedView !== 'support' || canViewSupport) &&
     (!['alerts', 'cases'].includes(requestedView) || permissions.canViewAlerts)
 
   const showsMetricsView = ['inventory', 'loans', 'maintenance', 'alerts', 'cases'].includes(state.activeView)
@@ -121,6 +124,7 @@ export function AuthenticatedApp({ authStatus, onLogout, user }: AuthenticatedAp
           canViewAuditLogs={permissions.canViewAuditLogs}
           canViewMaintenance={permissions.canViewMaintenance}
           canViewSettings={permissions.canViewSettings}
+          canViewSupport={canViewSupport}
           chatUnreadCount={workspace.chat.unreadCount}
           myCaseCount={metrics.myCaseCount}
           userName={user?.name ?? 'Usuario'}
@@ -171,12 +175,20 @@ export function AuthenticatedApp({ authStatus, onLogout, user }: AuthenticatedAp
             <AppView
               preferences={preferences}
               requestConfirmation={confirmation.request}
+              showSuccess={showSuccess}
               updatePreferences={updatePreferences}
               user={user}
               workspace={workspace}
             />
           </div>
         </div>
+
+        {permissions.canCreateSupportTickets && state.activeView !== 'support' && (
+          <VoiceCaptureFab
+            catalogs={state.equipmentCatalogs}
+            onTicketCreated={(msg) => showSuccess(msg)}
+          />
+        )}
 
         <AppOverlays confirmation={confirmation} workspace={workspace} />
       </div>

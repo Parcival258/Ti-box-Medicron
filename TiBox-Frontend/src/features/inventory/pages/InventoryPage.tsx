@@ -34,6 +34,7 @@ type InventoryPageProps = {
   status: LoadState
   onAssignEquipment: (userId: string, notes?: string) => Promise<void>
   onChangeFilters: (filters: EquipmentFilters) => void
+  onCreateCorrectiveMaintenance?: (failureReportId: string) => Promise<void>
   onCreateEquipment: () => void
   onCreateFailure: (payload: { title: string; description: string; priority: string }) => Promise<void>
   onCreateMaintenanceRecord: (payload: {
@@ -77,6 +78,7 @@ export function InventoryPage({
   lifeSheetStatus,
   onAssignEquipment,
   onChangeFilters,
+  onCreateCorrectiveMaintenance,
   onCreateEquipment,
   onCreateFailure,
   onCreateMaintenanceRecord,
@@ -124,6 +126,7 @@ export function InventoryPage({
         lifeSheetStatus={lifeSheetStatus}
         onAssignEquipment={onAssignEquipment}
         onBack={() => navigate(VIEW_PATHS.inventory)}
+        onCreateCorrectiveMaintenance={onCreateCorrectiveMaintenance}
         onCreateFailure={onCreateFailure}
         onCreateMaintenanceRecord={onCreateMaintenanceRecord}
         onDeleteAttachment={onDeleteAttachment}

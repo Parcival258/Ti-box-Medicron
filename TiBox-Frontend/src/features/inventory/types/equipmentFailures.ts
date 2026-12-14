@@ -13,6 +13,7 @@ export type FailureReport = {
   description: string
   status: string
   priority: string
+  maintenanceRecordId?: string | null
   reporter: Person
   createdAt: string
   closedAt: string | null

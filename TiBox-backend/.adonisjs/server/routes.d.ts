@@ -87,7 +87,10 @@ export type ScannedRoutes = {
     'inventory.equipment_loans.reject': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'inventory.equipment_loans.return': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'inventory.maintenance.schedules.catalogs': { paramsTuple?: []; params?: {} }
+    'inventory.maintenance.schedules.equipment_options': { paramsTuple?: []; params?: {} }
+    'inventory.maintenance.schedules.summary': { paramsTuple?: []; params?: {} }
     'inventory.maintenance.schedules.index': { paramsTuple?: []; params?: {} }
+    'inventory.maintenance.schedules.bulk': { paramsTuple?: []; params?: {} }
     'inventory.maintenance.schedules.store': { paramsTuple?: []; params?: {} }
     'inventory.maintenance.schedules.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'inventory.maintenance.schedules.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -97,6 +100,7 @@ export type ScannedRoutes = {
     'inventory.maintenance.schedules.start': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'inventory.maintenance.schedules.finish': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'inventory.maintenance.schedules.reschedule': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'inventory.maintenance.records.metrics': { paramsTuple?: []; params?: {} }
     'inventory.maintenance.records.index': { paramsTuple?: []; params?: {} }
     'inventory.maintenance.records.store': { paramsTuple?: []; params?: {} }
     'inventory.maintenance.records.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -117,6 +121,41 @@ export type ScannedRoutes = {
     'inventory.failure_reports.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'inventory.failure_reports.patch': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'inventory.failure_reports.close': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'inventory.failure_reports.maintenance.store': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'support.categories.index': { paramsTuple?: []; params?: {} }
+    'support.categories.store': { paramsTuple?: []; params?: {} }
+    'support.categories.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'support.subtypes.store': { paramsTuple?: []; params?: {} }
+    'support.subtypes.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'support.dashboard': { paramsTuple?: []; params?: {} }
+    'support.reports.index': { paramsTuple?: []; params?: {} }
+    'support.reports.export': { paramsTuple?: []; params?: {} }
+    'support.reports.executive_summary': { paramsTuple?: []; params?: {} }
+    'support.tickets.index': { paramsTuple?: []; params?: {} }
+    'support.tickets.store': { paramsTuple?: []; params?: {} }
+    'support.tickets.from_voice': { paramsTuple?: []; params?: {} }
+    'support.tickets.from_text': { paramsTuple?: []; params?: {} }
+    'support.tickets.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'support.tickets.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'support.tickets.confirm': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'support.tickets.resolve': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'support.tickets.escalate': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'support.tickets.audio': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'support.tickets.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'support.integrations.status': { paramsTuple?: []; params?: {} }
+    'support.integrations.config.show': { paramsTuple?: []; params?: {} }
+    'support.integrations.config.update': { paramsTuple?: []; params?: {} }
+    'support.integrations.test': { paramsTuple?: []; params?: {} }
+    'support.telegram.link.show': { paramsTuple?: []; params?: {} }
+    'support.telegram.link.code': { paramsTuple?: []; params?: {} }
+    'support.telegram.link.destroy': { paramsTuple?: []; params?: {} }
+    'internal.support.catalog_context': { paramsTuple?: []; params?: {} }
+    'internal.support.telegram.verify_link': { paramsTuple?: []; params?: {} }
+    'internal.support.telegram.user': { paramsTuple: [ParamValue]; params: {'chatId': ParamValue} }
+    'internal.support.tickets.from_telegram': { paramsTuple?: []; params?: {} }
+    'internal.support.tickets.telegram_action': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'internal.support.telegram.pending': { paramsTuple: [ParamValue]; params: {'chatId': ParamValue} }
+    'internal.support.telegram.summary': { paramsTuple: [ParamValue]; params: {'chatId': ParamValue} }
   }
   GET: {
     'session.me': { paramsTuple?: []; params?: {} }
@@ -149,8 +188,11 @@ export type ScannedRoutes = {
     'inventory.equipment_loans.index': { paramsTuple?: []; params?: {} }
     'inventory.equipment_loans.requestable_equipment': { paramsTuple?: []; params?: {} }
     'inventory.maintenance.schedules.catalogs': { paramsTuple?: []; params?: {} }
+    'inventory.maintenance.schedules.equipment_options': { paramsTuple?: []; params?: {} }
+    'inventory.maintenance.schedules.summary': { paramsTuple?: []; params?: {} }
     'inventory.maintenance.schedules.index': { paramsTuple?: []; params?: {} }
     'inventory.maintenance.schedules.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'inventory.maintenance.records.metrics': { paramsTuple?: []; params?: {} }
     'inventory.maintenance.records.index': { paramsTuple?: []; params?: {} }
     'inventory.maintenance.records.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'inventory.maintenance.records.history': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -158,6 +200,20 @@ export type ScannedRoutes = {
     'inventory.maintenance.records.attachments.show': { paramsTuple: [ParamValue,ParamValue]; params: {'record_id': ParamValue,'id': ParamValue} }
     'inventory.failure_reports.index': { paramsTuple?: []; params?: {} }
     'inventory.failure_reports.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'support.categories.index': { paramsTuple?: []; params?: {} }
+    'support.dashboard': { paramsTuple?: []; params?: {} }
+    'support.reports.index': { paramsTuple?: []; params?: {} }
+    'support.reports.export': { paramsTuple?: []; params?: {} }
+    'support.tickets.index': { paramsTuple?: []; params?: {} }
+    'support.tickets.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'support.tickets.audio': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'support.integrations.status': { paramsTuple?: []; params?: {} }
+    'support.integrations.config.show': { paramsTuple?: []; params?: {} }
+    'support.telegram.link.show': { paramsTuple?: []; params?: {} }
+    'internal.support.catalog_context': { paramsTuple?: []; params?: {} }
+    'internal.support.telegram.user': { paramsTuple: [ParamValue]; params: {'chatId': ParamValue} }
+    'internal.support.telegram.pending': { paramsTuple: [ParamValue]; params: {'chatId': ParamValue} }
+    'internal.support.telegram.summary': { paramsTuple: [ParamValue]; params: {'chatId': ParamValue} }
   }
   HEAD: {
     'session.me': { paramsTuple?: []; params?: {} }
@@ -190,8 +246,11 @@ export type ScannedRoutes = {
     'inventory.equipment_loans.index': { paramsTuple?: []; params?: {} }
     'inventory.equipment_loans.requestable_equipment': { paramsTuple?: []; params?: {} }
     'inventory.maintenance.schedules.catalogs': { paramsTuple?: []; params?: {} }
+    'inventory.maintenance.schedules.equipment_options': { paramsTuple?: []; params?: {} }
+    'inventory.maintenance.schedules.summary': { paramsTuple?: []; params?: {} }
     'inventory.maintenance.schedules.index': { paramsTuple?: []; params?: {} }
     'inventory.maintenance.schedules.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'inventory.maintenance.records.metrics': { paramsTuple?: []; params?: {} }
     'inventory.maintenance.records.index': { paramsTuple?: []; params?: {} }
     'inventory.maintenance.records.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'inventory.maintenance.records.history': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -199,6 +258,20 @@ export type ScannedRoutes = {
     'inventory.maintenance.records.attachments.show': { paramsTuple: [ParamValue,ParamValue]; params: {'record_id': ParamValue,'id': ParamValue} }
     'inventory.failure_reports.index': { paramsTuple?: []; params?: {} }
     'inventory.failure_reports.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'support.categories.index': { paramsTuple?: []; params?: {} }
+    'support.dashboard': { paramsTuple?: []; params?: {} }
+    'support.reports.index': { paramsTuple?: []; params?: {} }
+    'support.reports.export': { paramsTuple?: []; params?: {} }
+    'support.tickets.index': { paramsTuple?: []; params?: {} }
+    'support.tickets.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'support.tickets.audio': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'support.integrations.status': { paramsTuple?: []; params?: {} }
+    'support.integrations.config.show': { paramsTuple?: []; params?: {} }
+    'support.telegram.link.show': { paramsTuple?: []; params?: {} }
+    'internal.support.catalog_context': { paramsTuple?: []; params?: {} }
+    'internal.support.telegram.user': { paramsTuple: [ParamValue]; params: {'chatId': ParamValue} }
+    'internal.support.telegram.pending': { paramsTuple: [ParamValue]; params: {'chatId': ParamValue} }
+    'internal.support.telegram.summary': { paramsTuple: [ParamValue]; params: {'chatId': ParamValue} }
   }
   POST: {
     'auth.new_account.store': { paramsTuple?: []; params?: {} }
@@ -221,10 +294,24 @@ export type ScannedRoutes = {
     'inventory.equipment.attachments.store': { paramsTuple: [ParamValue]; params: {'equipment_id': ParamValue} }
     'inventory.equipment_loans.requests.store': { paramsTuple?: []; params?: {} }
     'inventory.equipment_loans.store': { paramsTuple?: []; params?: {} }
+    'inventory.maintenance.schedules.bulk': { paramsTuple?: []; params?: {} }
     'inventory.maintenance.schedules.store': { paramsTuple?: []; params?: {} }
     'inventory.maintenance.records.store': { paramsTuple?: []; params?: {} }
     'inventory.maintenance.records.attachments.store': { paramsTuple: [ParamValue]; params: {'record_id': ParamValue} }
     'inventory.failure_reports.store': { paramsTuple?: []; params?: {} }
+    'inventory.failure_reports.maintenance.store': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'support.categories.store': { paramsTuple?: []; params?: {} }
+    'support.subtypes.store': { paramsTuple?: []; params?: {} }
+    'support.reports.executive_summary': { paramsTuple?: []; params?: {} }
+    'support.tickets.store': { paramsTuple?: []; params?: {} }
+    'support.tickets.from_voice': { paramsTuple?: []; params?: {} }
+    'support.tickets.from_text': { paramsTuple?: []; params?: {} }
+    'support.tickets.escalate': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'support.integrations.test': { paramsTuple?: []; params?: {} }
+    'support.telegram.link.code': { paramsTuple?: []; params?: {} }
+    'internal.support.telegram.verify_link': { paramsTuple?: []; params?: {} }
+    'internal.support.tickets.from_telegram': { paramsTuple?: []; params?: {} }
+    'internal.support.tickets.telegram_action': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
   }
   PATCH: {
     'alerts.acknowledge': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -259,6 +346,11 @@ export type ScannedRoutes = {
     'inventory.maintenance.records.closure': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'inventory.failure_reports.patch': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'inventory.failure_reports.close': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'support.categories.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'support.subtypes.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'support.tickets.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'support.tickets.confirm': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'support.tickets.resolve': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
   }
   DELETE: {
     'chat.chat.clear_messages': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -273,6 +365,8 @@ export type ScannedRoutes = {
     'inventory.equipment_groups.equipment.detach': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'equipment_id': ParamValue} }
     'inventory.equipment.attachments.destroy': { paramsTuple: [ParamValue,ParamValue]; params: {'equipment_id': ParamValue,'id': ParamValue} }
     'inventory.maintenance.records.attachments.destroy': { paramsTuple: [ParamValue,ParamValue]; params: {'record_id': ParamValue,'id': ParamValue} }
+    'support.tickets.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'support.telegram.link.destroy': { paramsTuple?: []; params?: {} }
   }
   PUT: {
     'settings.headquarters.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -281,6 +375,7 @@ export type ScannedRoutes = {
     'inventory.maintenance.schedules.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'inventory.maintenance.records.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'inventory.failure_reports.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'support.integrations.config.update': { paramsTuple?: []; params?: {} }
   }
 }
 declare module '@adonisjs/core/types/http' {

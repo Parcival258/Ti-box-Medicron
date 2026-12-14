@@ -48,4 +48,8 @@ export default await Env.create(new URL('../', import.meta.url), {
   |----------------------------------------------------------
   */
   LIMITER_STORE: Env.schema.enum(['database', 'memory'] as const),
+
+  // Microservicio IA / Voz / Telegram (opcional)
+  AI_SERVICE_URL: Env.schema.string.optional(),
+  AI_SERVICE_SECRET: Env.schema.string.optional(),
 })

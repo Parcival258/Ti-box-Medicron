@@ -22,10 +22,27 @@ export default class UsersController {
 
   async store({ request, response, serialize }: HttpContext) {
     const payload = await request.validateUsing(userCreateValidator)
-    const duplicatedUser = await User.query().where('email', payload.email).first()
+    const duplicatedUser = await User.query()
+      .whereRaw('lower(email) = ?', [payload.email.toLowerCase()])
+      .first()
 
     if (duplicatedUser) {
       return response.conflict({ message: 'Email already exists' })
+    }
+
+    if (payload.roleId) {
+      const role = await Role.find(payload.roleId)
+      if (!role) {
+        return response.unprocessableEntity({
+          errors: [
+            {
+              field: 'roleId',
+              rule: 'exists',
+              message: 'El rol seleccionado no existe.',
+            },
+          ],
+        })
+      }
     }
 
     const user = await User.create({
@@ -53,12 +70,27 @@ export default class UsersController {
     }
 
     const duplicatedUser = await User.query()
-      .where('email', payload.email)
+      .whereRaw('lower(email) = ?', [payload.email.toLowerCase()])
       .whereNot('id', user.id)
       .first()
 
     if (duplicatedUser) {
       return response.conflict({ message: 'Email already exists' })
+    }
+
+    if (profilePayload.roleId) {
+      const role = await Role.find(profilePayload.roleId)
+      if (!role) {
+        return response.unprocessableEntity({
+          errors: [
+            {
+              field: 'roleId',
+              rule: 'exists',
+              message: 'El rol seleccionado no existe.',
+            },
+          ],
+        })
+      }
     }
 
     user.merge({

@@ -136,7 +136,10 @@ export interface ApiDefinition {
     maintenance: {
       schedules: {
         catalogs: typeof routes['inventory.maintenance.schedules.catalogs']
+        equipmentOptions: typeof routes['inventory.maintenance.schedules.equipment_options']
+        summary: typeof routes['inventory.maintenance.schedules.summary']
         index: typeof routes['inventory.maintenance.schedules.index']
+        bulk: typeof routes['inventory.maintenance.schedules.bulk']
         store: typeof routes['inventory.maintenance.schedules.store']
         show: typeof routes['inventory.maintenance.schedules.show']
         update: typeof routes['inventory.maintenance.schedules.update']
@@ -148,6 +151,7 @@ export interface ApiDefinition {
         reschedule: typeof routes['inventory.maintenance.schedules.reschedule']
       }
       records: {
+        metrics: typeof routes['inventory.maintenance.records.metrics']
         index: typeof routes['inventory.maintenance.records.index']
         store: typeof routes['inventory.maintenance.records.store']
         show: typeof routes['inventory.maintenance.records.show']
@@ -173,6 +177,69 @@ export interface ApiDefinition {
       update: typeof routes['inventory.failure_reports.update']
       patch: typeof routes['inventory.failure_reports.patch']
       close: typeof routes['inventory.failure_reports.close']
+      maintenance: {
+        store: typeof routes['inventory.failure_reports.maintenance.store']
+      }
+    }
+  }
+  support: {
+    categories: {
+      index: typeof routes['support.categories.index']
+      store: typeof routes['support.categories.store']
+      update: typeof routes['support.categories.update']
+    }
+    subtypes: {
+      store: typeof routes['support.subtypes.store']
+      update: typeof routes['support.subtypes.update']
+    }
+    dashboard: typeof routes['support.dashboard']
+    reports: {
+      index: typeof routes['support.reports.index']
+      export: typeof routes['support.reports.export']
+      executiveSummary: typeof routes['support.reports.executive_summary']
+    }
+    tickets: {
+      index: typeof routes['support.tickets.index']
+      store: typeof routes['support.tickets.store']
+      fromVoice: typeof routes['support.tickets.from_voice']
+      fromText: typeof routes['support.tickets.from_text']
+      show: typeof routes['support.tickets.show']
+      update: typeof routes['support.tickets.update']
+      confirm: typeof routes['support.tickets.confirm']
+      resolve: typeof routes['support.tickets.resolve']
+      escalate: typeof routes['support.tickets.escalate']
+      audio: typeof routes['support.tickets.audio']
+      destroy: typeof routes['support.tickets.destroy']
+    }
+    integrations: {
+      status: typeof routes['support.integrations.status']
+      config: {
+        show: typeof routes['support.integrations.config.show']
+        update: typeof routes['support.integrations.config.update']
+      }
+      test: typeof routes['support.integrations.test']
+    }
+    telegram: {
+      link: {
+        show: typeof routes['support.telegram.link.show']
+        code: typeof routes['support.telegram.link.code']
+        destroy: typeof routes['support.telegram.link.destroy']
+      }
+    }
+  }
+  internal: {
+    support: {
+      catalogContext: typeof routes['internal.support.catalog_context']
+      telegram: {
+        verifyLink: typeof routes['internal.support.telegram.verify_link']
+        user: typeof routes['internal.support.telegram.user']
+        pending: typeof routes['internal.support.telegram.pending']
+        summary: typeof routes['internal.support.telegram.summary']
+      }
+      tickets: {
+        fromTelegram: typeof routes['internal.support.tickets.from_telegram']
+        telegramAction: typeof routes['internal.support.tickets.telegram_action']
+      }
     }
   }
 }

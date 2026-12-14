@@ -21,6 +21,7 @@ const viewHeaders: Record<ActiveView, { kicker: string; title: string }> = {
   maintenance: { kicker: 'Operación', title: 'Mantenimientos' },
   cases: { kicker: 'Soporte', title: 'Mis casos' },
   alerts: { kicker: 'Soporte', title: 'Alertas y seguimiento' },
+  support: { kicker: 'Soporte', title: 'Casos, Dashboard e Informes' },
   chat: { kicker: 'Comunicación', title: 'Chat interno' },
   users: { kicker: 'Administración', title: 'Usuarios' },
   systemLogs: { kicker: 'Administración', title: 'Logs del sistema' },

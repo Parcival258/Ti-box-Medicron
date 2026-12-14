@@ -13,8 +13,11 @@ type FieldGroupProps = {
 }
 
 type InputProps = {
+  disabled?: boolean
   label: string
+  maxLength?: number
   min?: string
+  minLength?: number
   onChange: (value: string) => void
   required?: boolean
   type?: string
@@ -22,6 +25,7 @@ type InputProps = {
 }
 
 type SelectProps = {
+  disabled?: boolean
   label: string
   onChange: (value: string) => void
   options: MaintenanceSelectOption[]
@@ -34,6 +38,7 @@ type SearchableSelectProps = SelectProps & {
 }
 
 type TextareaProps = {
+  disabled?: boolean
   label: string
   minHeightClassName?: string
   onChange: (value: string) => void
@@ -50,8 +55,11 @@ export function MaintenanceFieldGroup({ children, title }: FieldGroupProps) {
 }
 
 export function MaintenanceInput({
+  disabled,
   label,
+  maxLength,
   min,
+  minLength,
   onChange,
   required,
   type = 'text',
@@ -60,6 +68,7 @@ export function MaintenanceInput({
   if (type === 'date') {
     return (
       <DateInput
+        disabled={disabled}
         label={label}
         min={min}
         required={required}
@@ -73,8 +82,11 @@ export function MaintenanceInput({
     <label className="block text-sm">
       <span className="text-slate-500">{label}</span>
       <input
-        className="mt-1 w-full rounded-md border border-slate-700 bg-slate-950 px-3 py-2 text-slate-200 outline-none transition focus:border-cyan-500"
+        className="mt-1 w-full rounded-md border border-slate-700 bg-slate-950 px-3 py-2 text-slate-200 outline-none transition focus:border-cyan-500 disabled:opacity-60"
+        disabled={disabled}
+        maxLength={maxLength}
         min={min}
+        minLength={minLength}
         required={required}
         type={type}
         value={value}
@@ -85,6 +97,7 @@ export function MaintenanceInput({
 }
 
 export function MaintenanceSelect({
+  disabled,
   label,
   onChange,
   options,
@@ -95,7 +108,8 @@ export function MaintenanceSelect({
     <label className="block text-sm">
       <span className="text-slate-500">{label}</span>
       <select
-        className="mt-1 w-full rounded-md border border-slate-700 bg-slate-950 px-3 py-2 text-slate-200 outline-none transition focus:border-cyan-500"
+        className="mt-1 w-full rounded-md border border-slate-700 bg-slate-950 px-3 py-2 text-slate-200 outline-none transition focus:border-cyan-500 disabled:opacity-60"
+        disabled={disabled}
         required={required}
         value={value}
         onChange={(event) => onChange(event.target.value)}
@@ -201,6 +215,7 @@ export function MaintenanceSearchableSelect({
 }
 
 export function MaintenanceTextarea({
+  disabled,
   label,
   minHeightClassName = 'min-h-28',
   onChange,
@@ -210,7 +225,8 @@ export function MaintenanceTextarea({
     <label className="block text-sm">
       <span className="text-slate-500">{label}</span>
       <textarea
-        className={`mt-1 w-full resize-y rounded-md border border-slate-700 bg-slate-950 px-3 py-2 text-slate-200 outline-none transition focus:border-cyan-500 ${minHeightClassName}`}
+        className={`mt-1 w-full resize-y rounded-md border border-slate-700 bg-slate-950 px-3 py-2 text-slate-200 outline-none transition focus:border-cyan-500 disabled:opacity-60 ${minHeightClassName}`}
+        disabled={disabled}
         value={value}
         onChange={(event) => onChange(event.target.value)}
       />

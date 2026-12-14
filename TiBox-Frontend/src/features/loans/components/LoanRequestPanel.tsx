@@ -10,8 +10,8 @@ type LoanRequestPanelProps = {
   canCreate: boolean
   canRequest: boolean
   catalogs: EquipmentCatalogs | null
+  errorMessage: string | null
   form: LoanFormState
-  hasError: boolean
   isSubmitting: boolean
   requestableEquipment: LoanEquipment[]
   setForm: Dispatch<SetStateAction<LoanFormState>>
@@ -30,8 +30,8 @@ export function LoanRequestPanel({
   canCreate,
   canRequest,
   catalogs,
+  errorMessage,
   form,
-  hasError,
   isSubmitting,
   requestableEquipment,
   setForm,
@@ -49,9 +49,9 @@ export function LoanRequestPanel({
         </h3>
       </div>
 
-      {hasError && (
+      {errorMessage && (
         <p className="rounded-md border border-red-900 bg-red-950/30 px-3 py-2 text-sm text-red-200">
-          No fue posible guardar la operación.
+          {errorMessage}
         </p>
       )}
 
@@ -89,11 +89,15 @@ export function LoanRequestPanel({
           <Input
             disabled={Boolean(form.userId)}
             label="Nombre libre"
+            maxLength={150}
+            minLength={2}
             value={form.borrowerName}
             onChange={(borrowerName) => setForm((current) => ({ ...current, borrowerName }))}
           />
           <Input
             label="Que solicita"
+            minLength={2}
+            required
             value={form.requestedItem}
             onChange={(requestedItem) => setForm((current) => ({ ...current, requestedItem }))}
           />
@@ -140,9 +144,9 @@ export function LoanRequestPanel({
             disabled={
               isSubmitting ||
               !form.equipmentId ||
-              !form.requestedItem ||
+              form.requestedItem.trim().length < 2 ||
               !form.estimatedReturnAt ||
-              (!form.userId && !form.borrowerName)
+              (!form.userId && form.borrowerName.trim().length < 2)
             }
             type="submit"
           >
@@ -153,11 +157,14 @@ export function LoanRequestPanel({
         <form className="space-y-3" onSubmit={onRequest}>
           <Input
             label="Que necesitas"
+            minLength={2}
+            required
             value={form.requestedItem}
             onChange={(requestedItem) => setForm((current) => ({ ...current, requestedItem }))}
           />
           <Input
             label="Devolucion estimada"
+            required
             type="date"
             value={form.estimatedReturnAt}
             onChange={(estimatedReturnAt) =>
@@ -171,7 +178,7 @@ export function LoanRequestPanel({
           />
           <button
             className="w-full rounded-md border border-cyan-700 px-3 py-2 text-sm font-medium text-cyan-100 transition hover:border-cyan-400 disabled:cursor-not-allowed disabled:opacity-50"
-            disabled={isSubmitting || !form.requestedItem || !form.estimatedReturnAt}
+            disabled={isSubmitting || form.requestedItem.trim().length < 2 || !form.estimatedReturnAt}
             type="submit"
           >
             {isSubmitting ? 'Enviando...' : 'Enviar solicitud'}

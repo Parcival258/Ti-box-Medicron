@@ -9,6 +9,7 @@ import inventoryRoutes from '#start/routes/inventory'
 import realtimeRoutes from '#start/routes/realtime'
 import settingsRoutes from '#start/routes/settings'
 import systemLogRoutes from '#start/routes/system_logs'
+import supportRoutes from '#start/routes/support'
 import userRoutes from '#start/routes/users'
 
 router.get('/', () => {
@@ -36,5 +37,6 @@ router
     systemLogRoutes()
     userRoutes()
     inventoryRoutes()
+    supportRoutes()
   })
   .prefix('/api/v1')

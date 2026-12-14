@@ -6,6 +6,7 @@ import { SearchableSelect } from './LoanFieldControls'
 
 type LoanApprovalModalProps = {
   approvalEquipmentId: string
+  errorMessage?: string | null
   isSubmitting: boolean
   loan: EquipmentLoan
   requestableEquipment: LoanEquipment[]
@@ -16,6 +17,7 @@ type LoanApprovalModalProps = {
 
 export function LoanApprovalModal({
   approvalEquipmentId,
+  errorMessage,
   isSubmitting,
   loan,
   requestableEquipment,
@@ -67,6 +69,11 @@ export function LoanApprovalModal({
             }))}
           />
         </div>
+        {errorMessage && (
+          <p className="mt-4 rounded-md border border-red-900 bg-red-950/30 px-3 py-2 text-sm text-red-200">
+            {errorMessage}
+          </p>
+        )}
         <div className="mt-5 flex justify-end gap-2">
           <button
             className="rounded-md border border-slate-700 px-3 py-2 text-sm text-slate-300"

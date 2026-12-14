@@ -1,4 +1,5 @@
 import { buildUrl, deleteJson, getJson, patchJson, postForm, postJson } from '@/shared/services/api'
+import type { Equipment } from '@/features/inventory/types/equipmentCore'
 import type {
   CreateMaintenanceSchedulePayload,
   CreateMaintenanceRecordPayload,
@@ -8,33 +9,57 @@ import type {
   MaintenanceFilters,
   MaintenanceHistoryItem,
   MaintenanceRecord,
+  MaintenanceRecordMetrics,
   MaintenanceStage,
   MaintenanceSchedule,
   MaintenanceScheduleCatalogs,
+  MaintenanceScheduleFilters,
+  MaintenanceScheduleSummary,
 } from '../types'
 import type { PaginatedResponse } from '@/shared/types/pagination'
 
-export async function getMaintenanceSchedules() {
-  const response = await getJson<PaginatedResponse<MaintenanceSchedule>>('/api/v1/maintenance/schedules?perPage=50')
-  return response.data
-}
-
-function filtersToQuery(filters: MaintenanceFilters = {}) {
-  const params = new URLSearchParams({ perPage: '100' })
+function filtersToQuery(
+  filters: Record<string, string | number | boolean | undefined> = {},
+  defaultPerPage = '20'
+) {
+  const params = new URLSearchParams({ perPage: defaultPerPage })
 
   Object.entries(filters).forEach(([key, value]) => {
-    if (value) {
-      params.set(key, value)
+    if (value !== undefined && value !== null && value !== '') {
+      params.set(key, String(value))
     }
   })
 
   return params.toString()
 }
 
-export async function getMaintenanceRecords(filters?: MaintenanceFilters) {
-  const response = await getJson<PaginatedResponse<MaintenanceRecord>>(
+export function getMaintenanceSchedulesPage(filters?: MaintenanceScheduleFilters) {
+  return getJson<PaginatedResponse<MaintenanceSchedule>>(
+    `/api/v1/maintenance/schedules?${filtersToQuery(filters)}`
+  )
+}
+
+export async function getMaintenanceSchedules(filters?: MaintenanceScheduleFilters) {
+  const response = await getMaintenanceSchedulesPage({ perPage: 50, ...filters })
+  return response.data
+}
+
+export function getMaintenanceScheduleSummary() {
+  return getJson<MaintenanceScheduleSummary>('/api/v1/maintenance/schedules/summary')
+}
+
+export function getMaintenanceEquipmentOptions() {
+  return getJson<Equipment[]>('/api/v1/maintenance/schedules/equipment-options')
+}
+
+export function getMaintenanceRecordsPage(filters?: MaintenanceFilters) {
+  return getJson<PaginatedResponse<MaintenanceRecord>>(
     `/api/v1/maintenance/records?${filtersToQuery(filters)}`
   )
+}
+
+export async function getMaintenanceRecords(filters?: MaintenanceFilters) {
+  const response = await getMaintenanceRecordsPage({ perPage: 100, ...filters })
   return response.data
 }
 
@@ -44,6 +69,16 @@ export function getMaintenanceScheduleCatalogs() {
 
 export function createMaintenanceSchedule(payload: CreateMaintenanceSchedulePayload) {
   return postJson<MaintenanceSchedule>('/api/v1/maintenance/schedules', payload)
+}
+
+export function createMaintenanceSchedulesBulk(schedules: CreateMaintenanceSchedulePayload[]) {
+  return postJson<MaintenanceSchedule[]>('/api/v1/maintenance/schedules/bulk', { schedules })
+}
+
+export function getMaintenanceRecordMetrics(filters?: MaintenanceFilters) {
+  return getJson<MaintenanceRecordMetrics>(
+    `/api/v1/maintenance/records/metrics?${filtersToQuery(filters)}`
+  )
 }
 
 export function createMaintenanceRecord(payload: CreateMaintenanceRecordPayload) {
@@ -80,6 +115,10 @@ export function updateMaintenanceExecution(recordId: string, payload: unknown) {
 
 export function updateMaintenanceClosure(recordId: string, payload: unknown) {
   return patchJson<MaintenanceRecord>(`/api/v1/maintenance/records/${recordId}/closure`, payload)
+}
+
+export function closeMaintenanceRecord(recordId: string, payload: unknown) {
+  return patchJson<MaintenanceRecord>(`/api/v1/maintenance/records/${recordId}/close`, payload)
 }
 
 export function getMaintenanceAttachments(recordId: string) {

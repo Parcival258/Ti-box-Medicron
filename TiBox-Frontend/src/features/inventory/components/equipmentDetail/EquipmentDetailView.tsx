@@ -16,6 +16,7 @@ type EquipmentDetailViewProps = {
   lifeSheetStatus: LifeSheetState
   onAssignEquipment: (userId: string, notes?: string) => Promise<void>
   onBack: () => void
+  onCreateCorrectiveMaintenance?: (failureReportId: string) => Promise<void>
   onCreateFailure: (payload: { title: string; description: string; priority: string }) => Promise<void>
   onCreateMaintenanceRecord: (payload: {
     actionsTaken?: string
@@ -45,6 +46,7 @@ export function EquipmentDetailView({
   lifeSheetStatus,
   onAssignEquipment,
   onBack,
+  onCreateCorrectiveMaintenance,
   onCreateFailure,
   onCreateMaintenanceRecord,
   onDeleteAttachment,
@@ -72,9 +74,11 @@ export function EquipmentDetailView({
 
       <div className="grid flex-1 gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(340px,420px)]">
         <EquipmentLifeSheet
+          canCreateMaintenance={canCreateMaintenance && canManageFailureReports}
           canResolveFailures={canManageFailureReports}
           lifeSheet={lifeSheet}
           status={lifeSheetStatus}
+          onCreateCorrectiveMaintenance={onCreateCorrectiveMaintenance}
           onDeleteAttachment={canManageEquipmentAttachments ? onDeleteAttachment : undefined}
           onResolveFailure={canManageFailureReports ? onResolveFailure : undefined}
         />

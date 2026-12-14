@@ -5,8 +5,10 @@ import { CaseGroup, ResolvedGroup } from './MyCaseGroups'
 
 type MyCasesPanelProps = {
   alerts: Alert[]
+  canCreateMaintenance?: boolean
   currentUserId: string | null
   onAddNote: (alertId: string, note: string) => void
+  onCreateCorrectiveFromAlert?: (alert: Alert) => Promise<void>
   onDismiss: (alertId: string) => void
   onResolveCase: (alert: Alert) => void
   status: 'loading' | 'ready' | 'error'
@@ -14,8 +16,10 @@ type MyCasesPanelProps = {
 
 export function MyCasesPanel({
   alerts,
+  canCreateMaintenance,
   currentUserId,
   onAddNote,
+  onCreateCorrectiveFromAlert,
   onDismiss,
   onResolveCase,
   status,
@@ -60,6 +64,7 @@ export function MyCasesPanel({
       ) : (
         <div className="space-y-5 p-4">
           <CaseGroup
+            canCreateMaintenance={canCreateMaintenance}
             emptyText="No tienes casos pendientes."
             notes={notes}
             onAddNote={onAddNote}
@@ -67,6 +72,7 @@ export function MyCasesPanel({
               setNotes((current) => ({ ...current, [alertId]: note }))
             }
             onClearNote={(alertId) => setNotes((current) => ({ ...current, [alertId]: '' }))}
+            onCreateCorrectiveFromAlert={onCreateCorrectiveFromAlert}
             onResolveCase={onResolveCase}
             title="Pendientes por cerrar"
             alerts={pendingCases}

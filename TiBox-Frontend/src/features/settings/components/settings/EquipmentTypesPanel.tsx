@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { formatApiError } from '@/shared/utils/apiErrorMessage'
 import {
   ContextActionMenu,
   type ContextMenuState,
@@ -60,8 +61,12 @@ export function EquipmentTypesPanel({ canManage, equipmentTypes, onCreate, onDea
         await onCreate(payload)
       }
       closeForm()
-    } catch {
-      setError('No fue posible guardar el tipo. Verifica que el nombre no este repetido.')
+    } catch (err) {
+      setError(
+        formatApiError(err, 'No fue posible guardar el tipo. Verifica que el nombre no este repetido.', {
+          conflictMessage: 'Ya existe un tipo de equipo con ese nombre.',
+        })
+      )
     } finally {
       setIsSubmitting(false)
     }
@@ -159,7 +164,7 @@ export function EquipmentTypesPanel({ canManage, equipmentTypes, onCreate, onDea
           <form className="space-y-3" onSubmit={submit}>
             <label className="block text-sm">
               <span className="text-slate-500">Nombre</span>
-              <input className="mt-1 w-full rounded-md border border-slate-700 bg-slate-950 px-3 py-2 text-slate-200 outline-none focus:border-cyan-500" required minLength={2} value={form.name} onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))} />
+              <input className="mt-1 w-full rounded-md border border-slate-700 bg-slate-950 px-3 py-2 text-slate-200 outline-none focus:border-cyan-500" maxLength={100} minLength={2} required value={form.name} onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))} />
             </label>
             <label className="block text-sm">
               <span className="text-slate-500">Descripcion</span>

@@ -1,7 +1,7 @@
 import app from '@adonisjs/core/services/app'
 import string from '@adonisjs/core/helpers/string'
 import type { MultipartFile } from '@adonisjs/bodyparser'
-import { isAbsolute } from 'node:path'
+import { extname, isAbsolute } from 'node:path'
 import env from '#start/env'
 import type {
   AttachmentNamespace,
@@ -29,6 +29,21 @@ export default class AttachmentStorageService {
     const key = `${namespace}/${entityId}/${fileName}`
 
     await this.driver.save(file, key)
+    return key
+  }
+
+  async saveBuffer(
+    buffer: Buffer,
+    fileNameHint: string,
+    namespace: AttachmentNamespace,
+    entityId: string
+  ) {
+    const rawExt = extname(fileNameHint).replace(/^\./, '')
+    const extension = rawExt.replace(/[^a-z0-9]/gi, '').toLowerCase()
+    const fileName = `${string.generateRandom(32)}${extension ? `.${extension}` : ''}`
+    const key = `${namespace}/${entityId}/${fileName}`
+
+    await this.driver.saveBuffer(buffer, key)
     return key
   }
 

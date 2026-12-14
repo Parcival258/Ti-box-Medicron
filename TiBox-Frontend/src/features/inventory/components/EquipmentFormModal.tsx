@@ -1,5 +1,6 @@
 import { useId, useMemo, useState, type FormEvent } from 'react'
 import { useEscapeKey } from '@/shared/hooks/useEscapeKey'
+import { formatApiError } from '@/shared/utils/apiErrorMessage'
 import type { EquipmentCatalogs } from '../types/equipmentCatalogs'
 import type { Equipment, EquipmentPayload } from '../types/equipmentCore'
 import { EquipmentFormSections } from './equipmentForm/EquipmentFormSections'
@@ -53,6 +54,7 @@ function EquipmentFormModalContent({
   const titleId = useId()
   const [form, setForm] = useState<EquipmentFormState>(() => equipmentToForm(equipment))
   const [submitState, setSubmitState] = useState<'idle' | 'submitting' | 'error'>('idle')
+  const [submitError, setSubmitError] = useState<string | null>(null)
   const [locationSelector, setLocationSelector] = useState<LocationSelectorState>(() =>
     locationSelectorFromId(equipmentToForm(equipment).locationId, catalogs)
   )
@@ -107,12 +109,19 @@ function EquipmentFormModalContent({
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
     setSubmitState('submitting')
+    setSubmitError(null)
 
     try {
       await onSubmit(formToEquipmentPayload(form))
       onClose()
-    } catch {
+    } catch (error) {
       setSubmitState('error')
+      setSubmitError(
+        formatApiError(
+          error,
+          'No fue posible guardar el equipo. Revisa campos obligatorios o valores repetidos.'
+        )
+      )
     }
   }
 
@@ -160,7 +169,7 @@ function EquipmentFormModalContent({
 
         {submitState === 'error' && (
           <p className="mx-5 rounded-md border border-red-900 bg-red-950/30 px-3 py-2 text-sm text-red-200">
-            No fue posible guardar el equipo. Revisa campos obligatorios o valores repetidos.
+            {submitError ?? 'No fue posible guardar el equipo. Revisa campos obligatorios o valores repetidos.'}
           </p>
         )}
 

@@ -1,4 +1,5 @@
 import { useMemo, useState, type FormEvent, type MouseEvent } from 'react'
+import { formatApiError } from '@/shared/utils/apiErrorMessage'
 import {
   ContextActionMenu,
   type ContextMenuState,
@@ -71,6 +72,7 @@ export function HeadquartersPage({
   const [showHeadquarterForm, setShowHeadquarterForm] = useState(false)
   const [showLocationForm, setShowLocationForm] = useState(false)
   const [submitState, setSubmitState] = useState<'idle' | 'submitting' | 'error'>('idle')
+  const [formError, setFormError] = useState<string | null>(null)
   const [errorNotice, setErrorNotice] = useState<{ message: string; subText: string } | null>(null)
   const [showHierarchyInfo, setShowHierarchyInfo] = useState(true)
 
@@ -92,23 +94,27 @@ export function HeadquartersPage({
   function openCreateHeadquarter() {
     setEditingHeadquarterId(null)
     setHeadquarterForm(emptyHeadquarterForm)
+    setFormError(null)
     setShowHeadquarterForm(true)
   }
 
   function openCreateLocation() {
     setEditingLocationId(null)
     setLocationForm({ ...emptyLocationForm, headquarterId: activeHeadquarterId })
+    setFormError(null)
     setShowLocationForm(true)
   }
 
   function editHeadquarter(headquarter: Headquarter) {
     setEditingHeadquarterId(headquarter.id)
+    setFormError(null)
     setShowHeadquarterForm(true)
     setHeadquarterForm(headquarterToForm(headquarter))
   }
 
   function editLocation(location: Location) {
     setEditingLocationId(location.id)
+    setFormError(null)
     setShowLocationForm(true)
     setLocationForm(locationToForm(location))
   }
@@ -116,23 +122,27 @@ export function HeadquartersPage({
   function closeHeadquarterForm() {
     setEditingHeadquarterId(null)
     setHeadquarterForm(emptyHeadquarterForm)
+    setFormError(null)
     setShowHeadquarterForm(false)
   }
 
   function closeLocationForm() {
     setEditingLocationId(null)
     setLocationForm({ ...emptyLocationForm, headquarterId: activeHeadquarterId })
+    setFormError(null)
     setShowLocationForm(false)
   }
 
   function clearError() {
     setErrorNotice(null)
+    setFormError(null)
     setSubmitState('idle')
   }
 
   async function submitHeadquarter(event: FormEvent) {
     event.preventDefault()
     setSubmitState('submitting')
+    setFormError(null)
 
     try {
       if (editingHeadquarterId) {
@@ -144,10 +154,15 @@ export function HeadquartersPage({
       closeHeadquarterForm()
       setErrorNotice(null)
       setSubmitState('idle')
-    } catch {
+    } catch (error) {
+      const message = formatApiError(
+        error,
+        'Revisa el nombre, permisos o conexion con el backend.'
+      )
+      setFormError(message)
       setErrorNotice({
         message: 'Error al guardar sede',
-        subText: 'Revisa el nombre, permisos o conexion con el backend.',
+        subText: message,
       })
       setSubmitState('error')
     }
@@ -156,6 +171,7 @@ export function HeadquartersPage({
   async function submitLocation(event: FormEvent) {
     event.preventDefault()
     setSubmitState('submitting')
+    setFormError(null)
 
     const payload = locationPayload({
       ...locationForm,
@@ -172,10 +188,15 @@ export function HeadquartersPage({
       closeLocationForm()
       setErrorNotice(null)
       setSubmitState('idle')
-    } catch {
+    } catch (error) {
+      const message = formatApiError(
+        error,
+        'Revisa la sede seleccionada, permisos o conexion con el backend.'
+      )
+      setFormError(message)
       setErrorNotice({
         message: 'Error al guardar ubicacion',
-        subText: 'Revisa la sede seleccionada, permisos o conexion con el backend.',
+        subText: message,
       })
       setSubmitState('error')
     }
@@ -252,6 +273,7 @@ export function HeadquartersPage({
 
       {canManageHeadquarters && showHeadquarterForm && (
         <HeadquarterFormPanel
+          errorMessage={formError}
           form={headquarterForm}
           isEditing={Boolean(editingHeadquarterId)}
           isSubmitting={submitState === 'submitting'}
@@ -264,6 +286,7 @@ export function HeadquartersPage({
       {canManageLocations && showLocationForm && (
         <LocationFormPanel
           activeHeadquarterId={activeHeadquarterId}
+          errorMessage={formError}
           form={locationForm}
           headquarters={headquarters}
           isEditing={Boolean(editingLocationId)}

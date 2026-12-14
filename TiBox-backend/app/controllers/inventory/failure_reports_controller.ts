@@ -91,6 +91,23 @@ export default class FailureReportsController {
     }
   }
 
+  async createMaintenance({ auth, params, request, response }: HttpContext) {
+    try {
+      const result = await this.failureReportService.createCorrectiveMaintenance(
+        params.id,
+        this.auditContext({ auth, request })
+      )
+
+      if (!result) {
+        return response.notFound({ message: 'Failure report not found' })
+      }
+
+      return response.created(result)
+    } catch (error) {
+      return this.handleValidationError(error, response)
+    }
+  }
+
   private handleValidationError(error: unknown, response: HttpContext['response']) {
     if (error instanceof FailureReportValidationError) {
       return response.unprocessableEntity({

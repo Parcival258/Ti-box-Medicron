@@ -23,6 +23,7 @@ export function AttachmentOperationForm({
       <form className="space-y-3" onSubmit={onSubmit}>
         <div className="flex flex-wrap items-center gap-3 rounded-md border border-slate-700 bg-slate-950 px-3 py-2 text-sm">
           <input
+            accept=".jpg,.jpeg,.png,.pdf,.doc,.docx,.xls,.xlsx"
             className="sr-only"
             disabled={disabled || isSubmitting}
             id={inputId}
@@ -40,6 +41,9 @@ export function AttachmentOperationForm({
             {attachment?.name ?? 'Ningún archivo seleccionado'}
           </span>
         </div>
+        <p className="text-xs text-slate-400">
+          Formatos permitidos: JPG, PNG, PDF, Word o Excel (máx. 10 MB).
+        </p>
         <SubmitButton disabled={disabled || !attachment || isSubmitting}>Subir adjunto</SubmitButton>
       </form>
     </OperationSection>

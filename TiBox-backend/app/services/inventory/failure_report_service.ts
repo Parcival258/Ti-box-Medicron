@@ -1,9 +1,11 @@
 import Equipment from '#models/equipment'
 import FailureReport from '#models/failure_report'
 import MaintenanceRecord from '#models/maintenance_record'
+import MaintenanceSchedule from '#models/maintenance_schedule'
 import User from '#models/user'
 import AlertService from '#services/alerts/alert_service'
 import AuditService, { type AuditContext } from '#services/audit/audit_service'
+import db from '@adonisjs/lucid/services/db'
 import { DateTime } from 'luxon'
 
 type FailureReportPayload = Partial<FailureReport>
@@ -195,6 +197,137 @@ export default class FailureReportService {
     )
   }
 
+  async createCorrectiveMaintenance(id: string, audit?: AuditContext) {
+    const report = await FailureReport.query()
+      .where('id', id)
+      .preload('equipment')
+      .preload('maintenanceRecord')
+      .first()
+
+    if (!report) {
+      return null
+    }
+
+    if (report.status === 'closed' || report.status === 'resolved') {
+      throw new FailureReportValidationError({
+        status: ['No se puede crear mantenimiento para una falla ya cerrada'],
+      })
+    }
+
+    if (report.maintenanceRecordId) {
+      const [failureReport, maintenanceRecord] = await Promise.all([
+        this.find(report.id),
+        MaintenanceRecord.query()
+          .where('id', report.maintenanceRecordId)
+          .preload('equipment', (equipmentQuery) => {
+            equipmentQuery.preload('headquarter').preload('location')
+          })
+          .preload('maintenanceSchedule')
+          .preload('performer')
+          .preload('failureReports')
+          .first(),
+      ])
+
+      return { failureReport, maintenanceRecord }
+    }
+
+    const createdRecordId = await db.transaction(async (trx) => {
+      const now = DateTime.local()
+      const schedule = await MaintenanceSchedule.create(
+        {
+          assignedTechnicianId: audit?.userId ?? null,
+          createdBy: audit?.userId ?? null,
+          equipmentId: report.equipmentId,
+          maintenanceType: 'corrective',
+          notes: `Falla: ${report.title}\n${report.description}`,
+          priority: report.priority,
+          scheduledFor: now,
+          status: 'in_progress',
+          updatedBy: audit?.userId ?? null,
+        },
+        { client: trx }
+      )
+
+      const record = await MaintenanceRecord.create(
+        {
+          createdBy: audit?.userId ?? null,
+          currentStage: 'reception',
+          description: `${report.title}: ${report.description}`,
+          equipmentId: report.equipmentId,
+          initialEquipmentState: report.title,
+          maintenanceScheduleId: schedule.id,
+          maintenanceType: 'corrective',
+          performedBy: audit?.userId ?? null,
+          priority: report.priority,
+          receivedAt: now,
+          scheduledDate: now,
+          status: 'in_progress',
+          updatedBy: audit?.userId ?? null,
+        },
+        { client: trx }
+      )
+
+      const oldReportValues = { ...report.$attributes }
+      report.useTransaction(trx)
+      report.maintenanceRecordId = record.id
+      report.status = 'in_review'
+      await report.save()
+
+      const equipment = await Equipment.query({ client: trx })
+        .where('id', report.equipmentId)
+        .whereNull('deleted_at')
+        .first()
+
+      if (equipment && equipment.status !== 'retired') {
+        equipment.useTransaction(trx)
+        equipment.status = 'in_maintenance'
+        await equipment.save()
+      }
+
+      await this.auditService.record({
+        ...audit,
+        action: 'maintenance_schedule.created',
+        entityType: 'maintenance_schedule',
+        entityId: schedule.id,
+        newValues: schedule.$attributes,
+      })
+
+      await this.auditService.record({
+        ...audit,
+        action: 'maintenance_record.created',
+        entityType: 'maintenance_record',
+        entityId: record.id,
+        newValues: record.$attributes,
+      })
+
+      await this.auditService.record({
+        ...audit,
+        action: 'failure_report.updated',
+        entityType: 'failure_report',
+        entityId: report.id,
+        oldValues: oldReportValues,
+        newValues: report.$attributes,
+      })
+
+      return record.id
+    })
+
+    const [failureReport, maintenanceRecord] = await Promise.all([
+      this.find(report.id),
+      MaintenanceRecord.query()
+        .where('id', createdRecordId)
+        .preload('equipment', (equipmentQuery) => {
+          equipmentQuery.preload('headquarter').preload('location')
+        })
+        .preload('maintenanceSchedule')
+        .preload('performer')
+        .preload('failureReports')
+        .first(),
+    ])
+
+    return { failureReport, maintenanceRecord }
+  }
+
   private async validate(payload: FailureReportPayload, options: FailureReportOptions = {}) {
     const errors: FailureReportValidationErrors = {}
 
@@ -219,9 +352,7 @@ export default class FailureReportService {
       return
     }
 
-    const query = Equipment.query()
-      .where('id', equipmentId)
-      .whereNull('deleted_at')
+    const query = Equipment.query().where('id', equipmentId).whereNull('deleted_at')
 
     if (visibleToResponsibleId) {
       query.where((builder) => {

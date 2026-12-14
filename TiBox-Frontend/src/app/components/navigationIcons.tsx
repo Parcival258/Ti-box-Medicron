@@ -5,14 +5,17 @@ export type NavigationIconName =
   | 'settings'
   | 'calendar'
   | 'cases'
+  | 'chart'
   | 'chat'
   | 'inventory'
   | 'info'
   | 'loans'
   | 'logs'
   | 'logout'
+  | 'mic'
   | 'panelClose'
   | 'panelOpen'
+  | 'support'
   | 'user'
   | 'users'
 
@@ -70,6 +73,39 @@ export function NavigationIcon({ name }: { name: NavigationIconName }) {
         <rect height="13" rx="2" width="16" x="4" y="7" />
         <path d="M8 12h8" />
         <path d="M8 16h5" />
+      </svg>
+    )
+  }
+
+  if (name === 'support') {
+    return (
+      <svg {...commonProps}>
+        <path d="M4 13v-2a8 8 0 0 1 16 0v2" />
+        <rect height="6" rx="2" width="3" x="3" y="13" />
+        <rect height="6" rx="2" width="3" x="18" y="13" />
+        <path d="M20 19a2 2 0 0 1-2 2h-4" />
+      </svg>
+    )
+  }
+
+  if (name === 'chart') {
+    return (
+      <svg {...commonProps}>
+        <path d="M3 3v18h18" />
+        <path d="M7 15v-4" />
+        <path d="M12 15V8" />
+        <path d="M17 15v-6" />
+      </svg>
+    )
+  }
+
+  if (name === 'mic') {
+    return (
+      <svg {...commonProps}>
+        <rect height="11" rx="3" width="6" x="9" y="3" />
+        <path d="M5 10a7 7 0 0 0 14 0" />
+        <path d="M12 17v4" />
+        <path d="M8 21h8" />
       </svg>
     )
   }

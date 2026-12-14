@@ -463,10 +463,12 @@ export class LocationSchema extends BaseModel {
 }
 
 export class MaintenanceRecordSchema extends BaseModel {
-  static $columns = ['actionsTaken', 'closedAt', 'componentsCost', 'componentsUsed', 'cost', 'createdAt', 'createdBy', 'currentStage', 'description', 'diagnosis', 'equipmentId', 'finalDestination', 'finalEquipmentState', 'id', 'initialEquipmentState', 'maintenanceScheduleId', 'maintenanceType', 'nextMaintenanceAt', 'partsReplaced', 'performedAt', 'performedBy', 'priority', 'receivedAt', 'receivedByName', 'receptionObservations', 'scheduledDate', 'softwareWork', 'status', 'technicalObservations', 'updatedAt', 'updatedBy'] as const
+  static $columns = ['actionsTaken', 'checklist', 'closedAt', 'componentsCost', 'componentsUsed', 'cost', 'createdAt', 'createdBy', 'currentStage', 'description', 'diagnosis', 'equipmentId', 'finalDestination', 'finalEquipmentState', 'id', 'initialEquipmentState', 'maintenanceScheduleId', 'maintenanceType', 'nextMaintenanceAt', 'partsReplaced', 'performedAt', 'performedBy', 'priority', 'receivedAt', 'receivedByName', 'receivedSignatureImage', 'receptionObservations', 'scheduledDate', 'softwareWork', 'status', 'technicalObservations', 'updatedAt', 'updatedBy'] as const
   $columns = MaintenanceRecordSchema.$columns
   @column()
   declare actionsTaken: string | null
+  @column()
+  declare checklist: any | null
   @column.dateTime()
   declare closedAt: DateTime | null
   @column()
@@ -513,6 +515,8 @@ export class MaintenanceRecordSchema extends BaseModel {
   declare receivedAt: DateTime | null
   @column()
   declare receivedByName: string | null
+  @column()
+  declare receivedSignatureImage: string | null
   @column()
   declare receptionObservations: string | null
   @column.date()
@@ -618,6 +622,158 @@ export class RoleSchema extends BaseModel {
   declare slug: string
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime
+}
+
+export class SupportCategorySchema extends BaseModel {
+  static $columns = ['color', 'createdAt', 'description', 'id', 'isActive', 'name', 'slug', 'sortOrder', 'updatedAt'] as const
+  $columns = SupportCategorySchema.$columns
+  @column()
+  declare color: string | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare description: string | null
+  @column({ isPrimary: true })
+  declare id: string
+  @column()
+  declare isActive: boolean
+  @column()
+  declare name: string
+  @column()
+  declare slug: string
+  @column()
+  declare sortOrder: number
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+}
+
+export class SupportSubtypeSchema extends BaseModel {
+  static $columns = ['categoryId', 'createdAt', 'defaultPriority', 'description', 'id', 'isActive', 'name', 'slug', 'sortOrder', 'updatedAt'] as const
+  $columns = SupportSubtypeSchema.$columns
+  @column()
+  declare categoryId: string
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare defaultPriority: string
+  @column()
+  declare description: string | null
+  @column({ isPrimary: true })
+  declare id: string
+  @column()
+  declare isActive: boolean
+  @column()
+  declare name: string
+  @column()
+  declare slug: string
+  @column()
+  declare sortOrder: number
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+}
+
+export class SupportTicketSchema extends BaseModel {
+  static $columns = ['aiConfidence', 'aiExtractedPayload', 'aiProvider', 'audioFileName', 'audioFilePath', 'audioMimeType', 'audioSizeBytes', 'categoryId', 'createdAt', 'createdBy', 'deletedAt', 'durationMinutes', 'equipmentId', 'failureReportId', 'handledBy', 'headquarterId', 'id', 'locationId', 'maintenanceRecordId', 'occurredAt', 'priority', 'problemSummary', 'rawTranscript', 'requesterName', 'requesterUserId', 'resolutionSummary', 'resolvedAt', 'source', 'status', 'subtypeId', 'telegramChatId', 'telegramMessageId', 'ticketNumber', 'title', 'updatedAt'] as const
+  $columns = SupportTicketSchema.$columns
+  @column()
+  declare aiConfidence: string | null
+  @column()
+  declare aiExtractedPayload: any | null
+  @column()
+  declare aiProvider: string | null
+  @column()
+  declare audioFileName: string | null
+  @column()
+  declare audioFilePath: string | null
+  @column()
+  declare audioMimeType: string | null
+  @column()
+  declare audioSizeBytes: bigint | number | null
+  @column()
+  declare categoryId: string | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare createdBy: string | null
+  @column.dateTime()
+  declare deletedAt: DateTime | null
+  @column()
+  declare durationMinutes: number | null
+  @column()
+  declare equipmentId: string | null
+  @column()
+  declare failureReportId: string | null
+  @column()
+  declare handledBy: string | null
+  @column()
+  declare headquarterId: string | null
+  @column({ isPrimary: true })
+  declare id: string
+  @column()
+  declare locationId: string | null
+  @column()
+  declare maintenanceRecordId: string | null
+  @column.dateTime()
+  declare occurredAt: DateTime
+  @column()
+  declare priority: string
+  @column()
+  declare problemSummary: string
+  @column()
+  declare rawTranscript: string | null
+  @column()
+  declare requesterName: string | null
+  @column()
+  declare requesterUserId: string | null
+  @column()
+  declare resolutionSummary: string | null
+  @column.dateTime()
+  declare resolvedAt: DateTime | null
+  @column()
+  declare source: string
+  @column()
+  declare status: string
+  @column()
+  declare subtypeId: string | null
+  @column()
+  declare telegramChatId: string | null
+  @column()
+  declare telegramMessageId: string | null
+  @column()
+  declare ticketNumber: number
+  @column()
+  declare title: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+}
+
+export class UserTelegramLinkSchema extends BaseModel {
+  static $columns = ['createdAt', 'id', 'isActive', 'linkCode', 'linkCodeExpiresAt', 'linkedAt', 'telegramChatId', 'telegramFirstName', 'telegramUserId', 'telegramUsername', 'updatedAt', 'userId'] as const
+  $columns = UserTelegramLinkSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: string
+  @column()
+  declare isActive: boolean
+  @column()
+  declare linkCode: string | null
+  @column.dateTime()
+  declare linkCodeExpiresAt: DateTime | null
+  @column.dateTime()
+  declare linkedAt: DateTime | null
+  @column()
+  declare telegramChatId: string | null
+  @column()
+  declare telegramFirstName: string | null
+  @column()
+  declare telegramUserId: string | null
+  @column()
+  declare telegramUsername: string | null
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+  @column()
+  declare userId: string
 }
 
 export class UserSchema extends BaseModel {

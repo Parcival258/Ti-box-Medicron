@@ -26,23 +26,30 @@ export function EquipmentFormSections({
   onChangeLocationArea,
   onChangeLocationFloor,
 }: EquipmentFormSectionsProps) {
+  const isLeased = form.ownershipType === 'leased'
+
   return (
     <div className="grid gap-5 p-5 lg:grid-cols-3">
       <FieldGroup title="Identificacion">
         <Input
           label="Codigo"
+          maxLength={100}
+          minLength={2}
           required
           value={form.internalCode}
           onChange={(value) => onChangeField('internalCode', value)}
         />
         <Input
           label="Serial"
+          maxLength={150}
+          minLength={2}
           required
           value={form.serial}
           onChange={(value) => onChangeField('serial', value)}
         />
         <Input
           label="Placa de inventario"
+          maxLength={100}
           value={form.assetTag}
           onChange={(value) => onChangeField('assetTag', value)}
         />
@@ -56,21 +63,23 @@ export function EquipmentFormSections({
             value: type,
           }))}
         />
-        <Input label="Marca" value={form.brand} onChange={(value) => onChangeField('brand', value)} />
-        <Input label="Modelo" value={form.model} onChange={(value) => onChangeField('model', value)} />
+        <Input label="Marca" maxLength={120} value={form.brand} onChange={(value) => onChangeField('brand', value)} />
+        <Input label="Modelo" maxLength={120} value={form.model} onChange={(value) => onChangeField('model', value)} />
       </FieldGroup>
 
       <FieldGroup title="Red y hardware">
         <Input label="IP(s)" value={form.ipAddresses} onChange={(value) => onChangeField('ipAddresses', value)} />
-        <Input label="MAC" value={form.macAddress} onChange={(value) => onChangeField('macAddress', value)} />
-        <Input label="Procesador" value={form.processor} onChange={(value) => onChangeField('processor', value)} />
+        <Input label="MAC" maxLength={80} value={form.macAddress} onChange={(value) => onChangeField('macAddress', value)} />
+        <Input label="Procesador" maxLength={150} value={form.processor} onChange={(value) => onChangeField('processor', value)} />
         <Input
           label="Tipo almacenamiento"
+          maxLength={80}
           value={form.storageType}
           onChange={(value) => onChangeField('storageType', value)}
         />
         <Input
           label="Capacidad GB"
+          min={0}
           type="number"
           value={form.storageCapacityGb}
           onChange={(value) => onChangeField('storageCapacityGb', value)}
@@ -157,17 +166,24 @@ export function EquipmentFormSections({
           onChange={(value) => onChangeField('warrantyUntil', value)}
         />
         <Input
-          label="Proveedor leasing"
+          hint={isLeased ? 'Obligatorio para equipos arrendados.' : undefined}
+          label={isLeased ? 'Proveedor leasing *' : 'Proveedor leasing'}
+          maxLength={150}
+          required={isLeased}
           value={form.leaseProvider}
           onChange={(value) => onChangeField('leaseProvider', value)}
         />
         <Input
-          label="Contrato leasing"
+          hint={isLeased ? 'Obligatorio para equipos arrendados.' : undefined}
+          label={isLeased ? 'Contrato leasing *' : 'Contrato leasing'}
+          maxLength={150}
+          required={isLeased}
           value={form.leaseContractNumber}
           onChange={(value) => onChangeField('leaseContractNumber', value)}
         />
         <Input
-          label="Fin arriendo"
+          label={isLeased ? 'Fin arriendo *' : 'Fin arriendo'}
+          required={isLeased}
           type="date"
           value={form.leaseUntil}
           onChange={(value) => onChangeField('leaseUntil', value)}

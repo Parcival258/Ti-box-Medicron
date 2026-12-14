@@ -9,6 +9,7 @@ export type ActiveView =
   | 'users'
   | 'cases'
   | 'alerts'
+  | 'support'
   | 'chat'
   | 'info'
 

@@ -1,13 +1,21 @@
 import Equipment from '#models/equipment'
+import FailureReport from '#models/failure_report'
 import MaintenanceSchedule, {
   type MaintenancePriority,
   type MaintenanceStatus,
   type MaintenanceType,
 } from '#models/maintenance_schedule'
 import User from '#models/user'
-import { BaseModel, belongsTo, column } from '@adonisjs/lucid/orm'
-import type { BelongsTo } from '@adonisjs/lucid/types/relations'
+import { BaseModel, belongsTo, column, hasMany } from '@adonisjs/lucid/orm'
+import type { BelongsTo, HasMany } from '@adonisjs/lucid/types/relations'
 import { DateTime } from 'luxon'
+
+export type MaintenanceChecklistItem = {
+  checked: boolean
+  id: string
+  label: string
+  notes?: string
+}
 
 export default class MaintenanceRecord extends BaseModel {
   @column({ isPrimary: true })
@@ -86,6 +94,15 @@ export default class MaintenanceRecord extends BaseModel {
   declare receivedByName: string | null
 
   @column()
+  declare receivedSignatureImage: string | null
+
+  @column({
+    consume: (value) => (typeof value === 'string' ? JSON.parse(value) : value),
+    prepare: (value) => (value ? JSON.stringify(value) : null),
+  })
+  declare checklist: MaintenanceChecklistItem[] | null
+
+  @column()
   declare finalDestination: string | null
 
   @column.date()
@@ -113,4 +130,7 @@ export default class MaintenanceRecord extends BaseModel {
     foreignKey: 'performedBy',
   })
   declare performer: BelongsTo<typeof User>
+
+  @hasMany(() => FailureReport)
+  declare failureReports: HasMany<typeof FailureReport>
 }

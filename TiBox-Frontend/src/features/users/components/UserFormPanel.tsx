@@ -33,19 +33,31 @@ export function UserFormPanel({
       <form className="grid gap-3 md:grid-cols-2" onSubmit={onSubmit}>
         <UserInput
           label="Nombre"
+          maxLength={150}
+          minLength={2}
           required
           value={form.name}
           onChange={(value) => onFieldChange('name', value)}
         />
         <UserInput
           label="Correo"
+          maxLength={254}
+          placeholder="usuario@empresa.com"
           required
           type="email"
           value={form.email}
           onChange={(value) => onFieldChange('email', value)}
         />
         <UserInput
+          autoComplete="new-password"
+          hint={
+            editingUser
+              ? 'Opcional. Si la cambias, mínimo 8 caracteres con al menos una letra y un número.'
+              : 'Mínimo 8 caracteres, incluyendo al menos una letra y un número.'
+          }
           label={editingUser ? 'Nueva contraseña' : 'Contraseña'}
+          maxLength={128}
+          minLength={8}
           required={!editingUser}
           type="password"
           value={form.password}
@@ -59,16 +71,19 @@ export function UserFormPanel({
         />
         <UserInput
           label="Teléfono"
+          maxLength={50}
           value={form.phone}
           onChange={(value) => onFieldChange('phone', value)}
         />
         <UserInput
           label="Cargo"
+          maxLength={120}
           value={form.jobTitle}
           onChange={(value) => onFieldChange('jobTitle', value)}
         />
         <UserInput
           label="Departamento"
+          maxLength={120}
           value={form.department}
           onChange={(value) => onFieldChange('department', value)}
         />
