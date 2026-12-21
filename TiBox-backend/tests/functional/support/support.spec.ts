@@ -178,6 +178,55 @@ test.group('Support module: tickets, dashboard, reports and internal endpoints',
     assert.notInclude(ids, secondId)
   })
 
+  test('supports explicit occurredAt distinct from createdAt and defaults to registration time when omitted', async ({
+    assert,
+    client,
+  }) => {
+    const actor = await createActor(['support_tickets.view', 'support_tickets.create'])
+    const explicitOccurredAt = '2026-12-18T08:15:00-05:00'
+
+    const explicitRes = await client
+      .post('/api/v1/support/tickets')
+      .loginAs(actor)
+      .json({
+        title: 'Soporte realizado en fecha anterior',
+        problemSummary: 'Se ajustó configuración de impresora.',
+        status: 'resolved',
+        occurredAt: explicitOccurredAt,
+      })
+    explicitRes.assertStatus(201)
+    const explicitBody = explicitRes.body() as unknown as {
+      createdAt: string
+      occurredAt: string
+    }
+    assert.equal(
+      DateTime.fromISO(explicitBody.occurredAt).toUTC().toISO(),
+      DateTime.fromISO(explicitOccurredAt).toUTC().toISO()
+    )
+    assert.notEqual(
+      DateTime.fromISO(explicitBody.occurredAt).toISODate(),
+      DateTime.fromISO(explicitBody.createdAt).toISODate()
+    )
+
+    const defaultRes = await client
+      .post('/api/v1/support/tickets')
+      .loginAs(actor)
+      .json({
+        title: 'Soporte sin fecha explícita',
+        problemSummary: 'Se atendió solicitud inmediata.',
+        status: 'open',
+      })
+    defaultRes.assertStatus(201)
+    const defaultBody = defaultRes.body() as unknown as {
+      createdAt: string
+      occurredAt: string
+    }
+    const diffSeconds = Math.abs(
+      DateTime.fromISO(defaultBody.occurredAt).diff(DateTime.fromISO(defaultBody.createdAt), 'seconds').seconds
+    )
+    assert.isBelow(diffSeconds, 5)
+  })
+
   test('computes dashboard, quarterly/annual reports, weekly averages, median and CSV export accurately', async ({
     assert,
     client,
@@ -331,6 +380,8 @@ test.group('Support module: tickets, dashboard, reports and internal endpoints',
 
     csvRes.assertStatus(200)
     assert.include(csvRes.text(), 'Caso #')
+    assert.include(csvRes.text(), 'Fecha realización')
+    assert.include(csvRes.text(), 'Fecha registro')
     assert.include(csvRes.text(), 'Impresora 1')
     assert.include(csvRes.text(), 'Olvido de contraseña de equipo')
 
@@ -428,6 +479,91 @@ test.group('Support module: tickets, dashboard, reports and internal endpoints',
       actionRes.assertStatus(200)
       const actionBody = actionRes.body() as { ticket: { status: string } }
       assert.equal(actionBody.ticket.status, 'resolved')
+
+      // Case A: explicit extracted.occurredAt overrides messageSentAt
+      const explicitOccurredAt = '2026-12-20T09:30:00-05:00'
+      const sentAtA = '2026-12-21T14:00:00-05:00'
+      const explicitRes = await client
+        .post('/api/v1/internal/support/tickets/from-telegram')
+        .header('x-service-token', 'test-secret-token')
+        .json({
+          telegramChatId: '99887766',
+          telegramMessageId: '502',
+          messageSentAt: sentAtA,
+          source: 'telegram_voice',
+          status: 'draft',
+          analysis: {
+            transcript: 'Ayer a las 9:30 am revisé el router principal.',
+            providerUsed: 'gemini:gemini-3.5-flash-lite',
+            fallbackUsed: false,
+            latencyMs: 900,
+            extracted: {
+              transcript: 'Ayer a las 9:30 am revisé el router principal.',
+              title: 'Revisión de router principal',
+              problemSummary: 'Intermitencia de red.',
+              resolutionSummary: 'Reinicio y verificación.',
+              categorySlug: null,
+              subtypeSlug: null,
+              priority: 'medium',
+              suggestedStatus: 'resolved',
+              durationMinutes: 20,
+              occurredAt: explicitOccurredAt,
+              headquarterName: null,
+              locationHint: null,
+              equipmentHint: null,
+              requesterName: null,
+              confidence: 0.9,
+            },
+          },
+        })
+      explicitRes.assertStatus(201)
+      const explicitBody = explicitRes.body() as unknown as { occurredAt: string }
+      assert.equal(
+        DateTime.fromISO(explicitBody.occurredAt).toUTC().toISO(),
+        DateTime.fromISO(explicitOccurredAt).toUTC().toISO()
+      )
+
+      // Case B: null extracted.occurredAt falls back to messageSentAt (not now)
+      const sentAtB = '2026-12-19T11:45:00-05:00'
+      const fallbackRes = await client
+        .post('/api/v1/internal/support/tickets/from-telegram')
+        .header('x-service-token', 'test-secret-token')
+        .json({
+          telegramChatId: '99887766',
+          telegramMessageId: '503',
+          messageSentAt: sentAtB,
+          source: 'telegram_text',
+          status: 'draft',
+          analysis: {
+            transcript: 'Configuré correo institucional en recepción.',
+            providerUsed: 'gemini:gemini-3.5-flash-lite',
+            fallbackUsed: false,
+            latencyMs: 800,
+            extracted: {
+              transcript: 'Configuré correo institucional en recepción.',
+              title: 'Configuración de correo',
+              problemSummary: 'No recibía correos.',
+              resolutionSummary: 'Se reconfiguró la cuenta.',
+              categorySlug: null,
+              subtypeSlug: null,
+              priority: 'low',
+              suggestedStatus: 'resolved',
+              durationMinutes: 10,
+              occurredAt: null,
+              headquarterName: null,
+              locationHint: null,
+              equipmentHint: null,
+              requesterName: null,
+              confidence: 0.88,
+            },
+          },
+        })
+      fallbackRes.assertStatus(201)
+      const fallbackBody = fallbackRes.body() as unknown as { occurredAt: string }
+      assert.equal(
+        DateTime.fromISO(fallbackBody.occurredAt).toUTC().toISO(),
+        DateTime.fromISO(sentAtB).toUTC().toISO()
+      )
     } finally {
       if (previousSecret === undefined) {
         delete process.env.AI_SERVICE_SECRET

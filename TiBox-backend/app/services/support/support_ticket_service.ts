@@ -68,6 +68,8 @@ export type CreateFromAiOptions = {
   } | null
   audit?: AuditContext
   handledBy?: string | null
+  messageSentAt?: string | null
+  occurredAt?: string | null
   source: SupportTicketSource
   status?: SupportTicketStatus
   telegramChatId?: string | null
@@ -86,13 +88,63 @@ function normalizeMatch(value: string | null | undefined) {
     .trim()
 }
 
-function parseDateTime(value: string | null | undefined): DateTime | null {
+function getSupportTimeZone(): string {
+  return process.env.APP_TIMEZONE?.trim() || 'America/Bogota'
+}
+
+export function parseSupportDateTime(
+  value: string | null | undefined,
+  options?: { fallbackForDateOnly?: DateTime }
+): DateTime | null {
   if (!value) {
     return null
   }
 
-  const parsed = DateTime.fromISO(value)
-  return parsed.isValid ? parsed : null
+  const trimmed = value.trim()
+  if (!trimmed) {
+    return null
+  }
+
+  const timeZone = getSupportTimeZone()
+  let parsed: DateTime
+  if (/^(\d{4})-(\d{2})-(\d{2})$/.test(trimmed)) {
+    parsed = DateTime.fromISO(trimmed, { zone: timeZone })
+    if (parsed.isValid && options?.fallbackForDateOnly) {
+      const ref = options.fallbackForDateOnly.setZone(timeZone)
+      parsed = parsed.set({
+        hour: ref.hour,
+        minute: ref.minute,
+        second: ref.second,
+        millisecond: 0,
+      })
+    }
+  } else if (/(Z|[+-]\d{2}:?\d{2})$/i.test(trimmed)) {
+    parsed = DateTime.fromISO(trimmed)
+  } else {
+    parsed = DateTime.fromISO(trimmed, { zone: timeZone })
+  }
+
+  if (!parsed.isValid || parsed.year < 2020 || parsed.year > 2100) {
+    return null
+  }
+
+  return parsed
+}
+
+export function resolveAiOccurredAt(options: {
+  explicitOccurredAt?: string | null
+  extractedOccurredAt?: string | null
+  messageSentAt?: string | null
+  now?: DateTime
+}): DateTime {
+  const fallbackNow = options.now ?? DateTime.local()
+  const sentAt = parseSupportDateTime(options.messageSentAt) ?? fallbackNow
+
+  return (
+    parseSupportDateTime(options.explicitOccurredAt, { fallbackForDateOnly: sentAt }) ??
+    parseSupportDateTime(options.extractedOccurredAt, { fallbackForDateOnly: sentAt }) ??
+    sentAt
+  )
 }
 
 export default class SupportTicketService {
@@ -126,12 +178,12 @@ export default class SupportTicketService {
     if (filters.equipmentId) query.where('equipment_id', filters.equipmentId)
     if (filters.handledBy) query.where('handled_by', filters.handledBy)
 
-    const fromDate = parseDateTime(filters.from)
+    const fromDate = parseSupportDateTime(filters.from)
     if (fromDate) {
       query.where('occurred_at', '>=', fromDate.startOf('day').toSQL()!)
     }
 
-    const toDate = parseDateTime(filters.to)
+    const toDate = parseSupportDateTime(filters.to)
     if (toDate) {
       query.where('occurred_at', '<=', toDate.endOf('day').toSQL()!)
     }
@@ -187,9 +239,20 @@ export default class SupportTicketService {
     await this.validateReferences(payload)
 
     const status: SupportTicketStatus = payload.status ?? 'open'
-    const occurredAt = parseDateTime(payload.occurredAt) ?? DateTime.local()
+    let occurredAt: DateTime
+    if (typeof payload.occurredAt === 'string' && payload.occurredAt.trim()) {
+      const parsed = parseSupportDateTime(payload.occurredAt)
+      if (!parsed) {
+        throw new SupportValidationError({
+          occurredAt: ['La fecha y hora de realización no es válida'],
+        })
+      }
+      occurredAt = parsed
+    } else {
+      occurredAt = DateTime.local()
+    }
     const resolvedAt =
-      status === 'resolved' ? (parseDateTime(payload.resolvedAt) ?? DateTime.local()) : null
+      status === 'resolved' ? (parseSupportDateTime(payload.resolvedAt) ?? DateTime.local()) : null
 
     const ticket = await SupportTicket.create({
       title: payload.title!,
@@ -268,12 +331,22 @@ export default class SupportTicketService {
     })
 
     if (payload.occurredAt !== undefined) {
-      ticket.occurredAt = parseDateTime(payload.occurredAt) ?? ticket.occurredAt
+      if (payload.occurredAt === null || payload.occurredAt.trim() === '') {
+        ticket.occurredAt = ticket.createdAt
+      } else {
+        const parsed = parseSupportDateTime(payload.occurredAt)
+        if (!parsed) {
+          throw new SupportValidationError({
+            occurredAt: ['La fecha y hora de realización no es válida'],
+          })
+        }
+        ticket.occurredAt = parsed
+      }
     }
 
     if (nextStatus === 'resolved') {
       ticket.resolvedAt =
-        parseDateTime(payload.resolvedAt) ?? ticket.resolvedAt ?? DateTime.local()
+        parseSupportDateTime(payload.resolvedAt) ?? ticket.resolvedAt ?? DateTime.local()
     } else if (payload.status !== undefined) {
       ticket.resolvedAt = null
     }
@@ -492,6 +565,12 @@ export default class SupportTicketService {
 
     const status: SupportTicketStatus = options.status ?? 'draft'
     const now = DateTime.local()
+    const occurredAt = resolveAiOccurredAt({
+      explicitOccurredAt: options.occurredAt,
+      extractedOccurredAt: extracted.occurredAt,
+      messageSentAt: options.messageSentAt,
+      now,
+    })
 
     const ticket = await SupportTicket.create({
       id: ticketId,
@@ -514,7 +593,7 @@ export default class SupportTicketService {
         typeof extracted.durationMinutes === 'number' && extracted.durationMinutes >= 0
           ? Math.round(extracted.durationMinutes)
           : null,
-      occurredAt: now,
+      occurredAt,
       resolvedAt: status === 'resolved' ? now : null,
       rawTranscript: options.analysis.transcript || extracted.transcript || null,
       aiProvider: options.analysis.providerUsed,

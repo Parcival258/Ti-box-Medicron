@@ -63,6 +63,7 @@ export default class InternalSupportController {
       audioBase64?: string | null
       audioFileName?: string | null
       audioMimeType?: string | null
+      messageSentAt?: string | null
       source?: SupportTicketSource
       status?: SupportTicketStatus
       telegramChatId?: string
@@ -100,6 +101,7 @@ export default class InternalSupportController {
         userAgent: 'TiBox-ai-service/telegram',
       },
       handledBy: linkedUser.userId,
+      messageSentAt: body.messageSentAt ?? null,
       source: body.source ?? 'telegram_voice',
       status: body.status ?? 'draft',
       telegramChatId: String(body.telegramChatId),

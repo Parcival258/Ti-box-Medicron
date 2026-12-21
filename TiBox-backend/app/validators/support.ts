@@ -126,6 +126,8 @@ export const resolveSupportTicketValidator = vine.create({
 export const supportFromTextValidator = vine.create({
   text: vine.string().trim().minLength(5).maxLength(4000),
   saveAsDraft: vine.boolean().optional(),
+  occurredAt: vine.string().trim().nullable().optional(),
+  messageSentAt: vine.string().trim().nullable().optional(),
 })
 
 export const supportDashboardQueryValidator = vine.create({

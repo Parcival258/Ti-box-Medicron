@@ -10,6 +10,7 @@ import {
   updateSupportTicketValidator,
 } from '#validators/support'
 import type { HttpContext } from '@adonisjs/core/http'
+import { DateTime } from 'luxon'
 import { readFile } from 'node:fs/promises'
 
 export default class SupportTicketsController {
@@ -154,6 +155,14 @@ export default class SupportTicketsController {
     }
 
     try {
+      const rawMessageSentAt = request.input('messageSentAt')
+      const rawOccurredAt = request.input('occurredAt')
+      const referenceTime =
+        (typeof rawMessageSentAt === 'string' && rawMessageSentAt.trim()) ||
+        DateTime.local().toISO()!
+      const occurredAt =
+        typeof rawOccurredAt === 'string' && rawOccurredAt.trim() ? rawOccurredAt.trim() : null
+
       const buffer = await readFile(audioFile.tmpPath)
       const mimeType =
         audioFile.headers['content-type'] ||
@@ -163,7 +172,8 @@ export default class SupportTicketsController {
         buffer,
         audioFile.clientName || `voice-note.${audioFile.extname || 'webm'}`,
         mimeType,
-        context
+        context,
+        referenceTime
       )
 
       const user = auth.getUserOrFail()
@@ -177,6 +187,8 @@ export default class SupportTicketsController {
         },
         audit: this.auditContext({ auth, request }),
         handledBy: user.id,
+        messageSentAt: referenceTime,
+        occurredAt,
         source: 'voice_pwa',
         status: 'draft',
       })
@@ -194,14 +206,17 @@ export default class SupportTicketsController {
     const payload = await request.validateUsing(supportFromTextValidator)
 
     try {
+      const referenceTime = payload.messageSentAt?.trim() || DateTime.local().toISO()!
       const context = await this.ticketService.buildAiCatalogContext()
-      const analysis = await this.aiClient.analyzeText(payload.text, context)
+      const analysis = await this.aiClient.analyzeText(payload.text, context, referenceTime)
       const user = auth.getUserOrFail()
 
       const ticket = await this.ticketService.createFromAiAnalysis({
         analysis,
         audit: this.auditContext({ auth, request }),
         handledBy: user.id,
+        messageSentAt: referenceTime,
+        occurredAt: payload.occurredAt ?? null,
         source: 'manual',
         status: payload.saveAsDraft === false ? 'open' : 'draft',
       })

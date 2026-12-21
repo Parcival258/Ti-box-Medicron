@@ -14,6 +14,7 @@ export type AiExtractedTicketPayload = {
   categorySlug: string | null
   confidence: number
   durationMinutes: number | null
+  occurredAt?: string | null
   equipmentHint: string | null
   headquarterName: string | null
   locationHint: string | null
@@ -160,7 +161,8 @@ export default class AiServiceClient {
     buffer: Buffer,
     fileName: string,
     mimeType: string,
-    context: AiCatalogContext
+    context: AiCatalogContext,
+    referenceTime?: string | null
   ) {
     const url = this.requireBaseUrl()
     const formData = new FormData()
@@ -170,6 +172,9 @@ export default class AiServiceClient {
 
     formData.append('audio', blob, fileName || 'voice-note.webm')
     formData.append('context', JSON.stringify(context))
+    if (referenceTime) {
+      formData.append('referenceTime', referenceTime)
+    }
 
     return this.performFetch<AiAnalyzeResponse>(
       `${url}/analyze/voice`,
@@ -182,13 +187,17 @@ export default class AiServiceClient {
     )
   }
 
-  async analyzeText(text: string, context: AiCatalogContext) {
+  async analyzeText(text: string, context: AiCatalogContext, referenceTime?: string | null) {
     return this.requestJson<AiAnalyzeResponse>(
       '/analyze/text',
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text, context }),
+        body: JSON.stringify({
+          text,
+          context,
+          ...(referenceTime ? { referenceTime } : {}),
+        }),
       },
       60000
     )
@@ -264,12 +273,29 @@ export default class AiServiceClient {
     }
 
     if (!response.ok) {
+      if (response.status === 401 || response.status === 403) {
+        throw new AiServiceUnavailableError(
+          'Token interno rechazado por TiBox-ai-service. Verifica que AI_SERVICE_SECRET coincida en TiBox-backend y TiBox-ai-service.',
+          502,
+          body
+        )
+      }
+
+      if (response.status === 404) {
+        throw new AiServiceUnavailableError(
+          'Ruta no encontrada en TiBox-ai-service. Verifica que AI_SERVICE_URL apunte al microservicio correcto.',
+          502,
+          body
+        )
+      }
+
       const message =
         body && typeof body === 'object' && 'message' in body && typeof body.message === 'string'
           ? body.message
           : `TiBox-ai-service respondió con HTTP ${response.status}`
 
-      throw new AiServiceUnavailableError(message, response.status >= 500 ? 502 : response.status, body)
+      const mappedStatus = response.status === 400 || response.status === 422 ? response.status : 502
+      throw new AiServiceUnavailableError(message, mappedStatus, body)
     }
 
     return body as T

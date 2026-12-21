@@ -85,12 +85,22 @@ const STATUS_LABELS: Record<SupportTicketStatus, string> = {
   discarded: 'Descartado',
 }
 
-function effectiveMinutes(ticket: SupportTicket): number | null {
+function getSupportTimeZone(): string {
+  return process.env.APP_TIMEZONE?.trim() || 'America/Bogota'
+}
+
+export function effectiveMinutes(ticket: SupportTicket): number | null {
   if (typeof ticket.durationMinutes === 'number' && ticket.durationMinutes >= 0) {
     return ticket.durationMinutes
   }
 
-  if (ticket.status === 'resolved' && ticket.resolvedAt && ticket.occurredAt) {
+  const isBackdated = Boolean(
+    ticket.createdAt &&
+      ticket.occurredAt &&
+      ticket.createdAt.diff(ticket.occurredAt, 'minutes').minutes > 5
+  )
+
+  if (!isBackdated && ticket.status === 'resolved' && ticket.resolvedAt && ticket.occurredAt) {
     const diff = ticket.resolvedAt.diff(ticket.occurredAt, 'minutes').minutes
     if (Number.isFinite(diff) && diff >= 0) {
       return Math.max(1, Math.round(diff))
@@ -244,6 +254,7 @@ export default class SupportReportService {
         handlerName: t.handler?.name ?? 'Sin asignar',
         durationMinutes: effectiveMinutes(t),
         occurredAt: t.occurredAt.toISO(),
+        createdAt: t.createdAt.toISO(),
         resolvedAt: t.resolvedAt?.toISO() ?? null,
       })),
     }
@@ -253,7 +264,8 @@ export default class SupportReportService {
     const report = await this.report(filters)
     const headers = [
       'Caso #',
-      'Fecha',
+      'Fecha realización',
+      'Fecha registro',
       'Estado',
       'Prioridad',
       'Categoría',
@@ -271,9 +283,15 @@ export default class SupportReportService {
       'Fecha cierre',
     ]
 
+    const timeZone = getSupportTimeZone()
     const rows = report.tickets.map((ticket) => [
       `#${ticket.ticketNumber}`,
-      ticket.occurredAt ? DateTime.fromISO(ticket.occurredAt).toFormat('yyyy-MM-dd HH:mm') : '',
+      ticket.occurredAt
+        ? DateTime.fromISO(ticket.occurredAt).setZone(timeZone).toFormat('yyyy-MM-dd HH:mm')
+        : '',
+      ticket.createdAt
+        ? DateTime.fromISO(ticket.createdAt).setZone(timeZone).toFormat('yyyy-MM-dd HH:mm')
+        : '',
       ticket.statusLabel,
       ticket.priorityLabel,
       ticket.categoryName,
@@ -288,7 +306,9 @@ export default class SupportReportService {
       ticket.handlerName,
       ticket.durationMinutes ?? '',
       ticket.sourceLabel,
-      ticket.resolvedAt ? DateTime.fromISO(ticket.resolvedAt).toFormat('yyyy-MM-dd HH:mm') : '',
+      ticket.resolvedAt
+        ? DateTime.fromISO(ticket.resolvedAt).setZone(timeZone).toFormat('yyyy-MM-dd HH:mm')
+        : '',
     ])
 
     const csvLines = [
