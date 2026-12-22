@@ -10,6 +10,15 @@ export const TicketExtractionZodSchema = z.object({
   priority: z.enum(['low', 'medium', 'high', 'critical']).default('medium'),
   suggestedStatus: z.enum(['resolved', 'in_progress', 'open']).default('resolved'),
   durationMinutes: z.number().min(0).max(10080).nullable().default(null),
+  occurredAt: z
+    .string()
+    .nullable()
+    .optional()
+    .transform((value) => {
+      const trimmed = value?.trim()
+      return trimmed ? trimmed : null
+    })
+    .default(null),
   headquarterName: z.string().nullable().default(null),
   locationHint: z.string().nullable().default(null),
   equipmentHint: z.string().nullable().default(null),
@@ -60,6 +69,11 @@ export const ticketExtractionJsonSchema = {
       type: ['number', 'null'],
       description: 'Minutos dedicados mencionados en el relato, o null si no se mencionan.',
     },
+    occurredAt: {
+      type: ['string', 'null'],
+      description:
+        'Fecha y hora exacta en que se llevó a cabo el soporte en formato ISO-8601 con zona horaria (ej. 2026-12-21T09:30:00-05:00) si el técnico menciona cuándo realizó el soporte (explícita o relativamente como "hoy a las 8:30 am", "ayer a las 3 pm", "hace 2 horas"), o null si no se indica fecha ni hora de realización.',
+    },
     headquarterName: {
       type: ['string', 'null'],
       description: 'Nombre de la sede mencionada si coincide con el catálogo, o null.',
@@ -91,6 +105,7 @@ export const ticketExtractionJsonSchema = {
     'priority',
     'suggestedStatus',
     'durationMinutes',
+    'occurredAt',
     'headquarterName',
     'locationHint',
     'equipmentHint',

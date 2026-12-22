@@ -114,16 +114,30 @@ export function escalateSupportTicket(id: string) {
   )
 }
 
-export function createSupportTicketFromVoice(audioBlob: Blob, fileName = 'nota-voz.webm') {
+export function createSupportTicketFromVoice(
+  audioBlob: Blob,
+  fileName = 'nota-voz.webm',
+  options?: { occurredAt?: string | null; messageSentAt?: string | null }
+) {
   const formData = new FormData()
   formData.append('audio', audioBlob, fileName)
+  formData.append('messageSentAt', options?.messageSentAt ?? new Date().toISOString())
+  if (options?.occurredAt) {
+    formData.append('occurredAt', options.occurredAt)
+  }
   return postForm<VoiceAnalyzeResponse>('/api/v1/support/tickets/from-voice', formData)
 }
 
-export function createSupportTicketFromText(text: string, saveAsDraft = true) {
+export function createSupportTicketFromText(
+  text: string,
+  saveAsDraft = true,
+  options?: { occurredAt?: string | null; messageSentAt?: string | null }
+) {
   return postJson<VoiceAnalyzeResponse>('/api/v1/support/tickets/from-text', {
     text,
     saveAsDraft,
+    messageSentAt: options?.messageSentAt ?? new Date().toISOString(),
+    ...(options?.occurredAt ? { occurredAt: options.occurredAt } : {}),
   })
 }
 

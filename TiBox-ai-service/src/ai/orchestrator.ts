@@ -15,6 +15,7 @@ export class AiOrchestrator {
       context?: CatalogContext
       fileName: string
       mimeType: string
+      referenceTime?: string
     },
     settings: ServiceSettings
   ): Promise<AnalyzeResult> {
@@ -27,14 +28,16 @@ export class AiOrchestrator {
               input.mimeType,
               input.fileName,
               input.context,
-              settings.gemini
+              settings.gemini,
+              input.referenceTime
             )
           : this.localProvider.analyzeVoice(
               input.audioBuffer,
               input.mimeType,
               input.fileName,
               input.context,
-              settings.local
+              settings.local,
+              input.referenceTime
             )
     )
   }
@@ -42,6 +45,7 @@ export class AiOrchestrator {
   async analyzeText(
     input: {
       context?: CatalogContext
+      referenceTime?: string
       text: string
     },
     settings: ServiceSettings
@@ -50,8 +54,18 @@ export class AiOrchestrator {
       settings,
       (provider) =>
         provider === 'gemini'
-          ? this.geminiProvider.analyzeText(input.text, input.context, settings.gemini)
-          : this.localProvider.analyzeText(input.text, input.context, settings.local)
+          ? this.geminiProvider.analyzeText(
+              input.text,
+              input.context,
+              settings.gemini,
+              input.referenceTime
+            )
+          : this.localProvider.analyzeText(
+              input.text,
+              input.context,
+              settings.local,
+              input.referenceTime
+            )
     )
   }
 

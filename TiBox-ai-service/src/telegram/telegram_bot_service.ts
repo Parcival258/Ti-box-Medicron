@@ -1,3 +1,4 @@
+import { formatDateTimeForTelegram } from '../ai/date_time.js'
 import { AiOrchestrator } from '../ai/orchestrator.js'
 import type { AnalyzeResult } from '../ai/schema.js'
 import type { ServiceSettings, SettingsManager } from '../config/settings.js'
@@ -23,11 +24,14 @@ function formatTicketCard(ticket: CreatedTelegramTicket, analysis: AnalyzeResult
       .filter(Boolean)
       .join(' · ') || 'Sin sede especificada'
 
+  const occurredLabel = formatDateTimeForTelegram(ticket.occurredAt)
+
   const lines = [
     `<b>🎙️ Borrador #${ticket.ticketNumber} listo para confirmar</b>`,
     `<b>Título:</b> ${escapeHtml(ticket.title)}`,
     `<b>Categoría:</b> ${escapeHtml(categoryLabel)}`,
     `<b>Sede / Área:</b> ${escapeHtml(placeLabel)}`,
+    occurredLabel ? `<b>Fecha soporte:</b> ${escapeHtml(occurredLabel)}` : null,
     `<b>Problema:</b> ${escapeHtml(ticket.problemSummary)}`,
     ticket.resolutionSummary ? `<b>Solución:</b> ${escapeHtml(ticket.resolutionSummary)}` : null,
     ticket.durationMinutes ? `<b>Duración:</b> ${ticket.durationMinutes} min` : null,
@@ -281,6 +285,11 @@ export class TelegramBotService {
       return
     }
 
+    const messageSentAt =
+      typeof message.date === 'number' && Number.isFinite(message.date) && message.date > 0
+        ? new Date(message.date * 1000).toISOString()
+        : new Date().toISOString()
+
     // Nota de voz o archivo de audio
     const voiceOrAudio = message.voice ?? message.audio
     if (voiceOrAudio) {
@@ -301,13 +310,14 @@ export class TelegramBotService {
         const fileName = filePath.split('/').pop() || 'telegram-voice.ogg'
         const mimeType = voiceOrAudio.mime_type || 'audio/ogg'
         const analysis = await this.orchestrator.analyzeVoice(
-          { audioBuffer: buffer, fileName, mimeType, context },
+          { audioBuffer: buffer, fileName, mimeType, context, referenceTime: messageSentAt },
           settings
         )
 
         const ticket = await this.backendClient.createTicketFromTelegram({
           telegramChatId: chatId,
           telegramMessageId: String(message.message_id),
+          messageSentAt,
           source: 'telegram_voice',
           status: 'draft',
           audioBase64: buffer.toString('base64'),
@@ -331,10 +341,14 @@ export class TelegramBotService {
     if (text && !text.startsWith('/')) {
       try {
         const context = await this.backendClient.getCatalogContext()
-        const analysis = await this.orchestrator.analyzeText({ text, context }, settings)
+        const analysis = await this.orchestrator.analyzeText(
+          { text, context, referenceTime: messageSentAt },
+          settings
+        )
         const ticket = await this.backendClient.createTicketFromTelegram({
           telegramChatId: chatId,
           telegramMessageId: String(message.message_id),
+          messageSentAt,
           source: 'telegram_text',
           status: 'draft',
           analysis,

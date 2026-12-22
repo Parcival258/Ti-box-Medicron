@@ -252,6 +252,7 @@ export type SupportReportResponse = {
     handlerName: string
     durationMinutes: number | null
     occurredAt: string | null
+    createdAt: string | null
     resolvedAt: string | null
   }>
 }

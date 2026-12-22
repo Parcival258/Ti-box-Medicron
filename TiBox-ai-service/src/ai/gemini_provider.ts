@@ -95,7 +95,8 @@ export class GeminiProvider {
     mimeType: string,
     fileName: string,
     context: CatalogContext | undefined,
-    settings: GeminiSettings
+    settings: GeminiSettings,
+    referenceTime?: string
   ): Promise<TicketExtraction> {
     if (!settings.apiKey) {
       throw new Error('GEMINI_API_KEY no está configurada.')
@@ -103,7 +104,7 @@ export class GeminiProvider {
 
     const client = this.createClient(settings.apiKey)
     const normalizedMime = normalizeAudioMimeType(mimeType, fileName)
-    const prompt = buildVoiceExtractionPrompt(context)
+    const prompt = buildVoiceExtractionPrompt(context, referenceTime)
 
     const interaction = await client.interactions.create(
       {
@@ -137,14 +138,15 @@ export class GeminiProvider {
   async analyzeText(
     text: string,
     context: CatalogContext | undefined,
-    settings: GeminiSettings
+    settings: GeminiSettings,
+    referenceTime?: string
   ): Promise<TicketExtraction> {
     if (!settings.apiKey) {
       throw new Error('GEMINI_API_KEY no está configurada.')
     }
 
     const client = this.createClient(settings.apiKey)
-    const prompt = buildTextExtractionPrompt(text, context)
+    const prompt = buildTextExtractionPrompt(text, context, referenceTime)
 
     const interaction = await client.interactions.create(
       {

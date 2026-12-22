@@ -1,6 +1,7 @@
 import type { EquipmentCatalogs } from '@/features/inventory/types/equipmentCatalogs'
 import { useEscapeKey } from '@/shared/hooks/useEscapeKey'
 import { ErrorNotice } from '@/shared/ui'
+import { formatDateTime } from '@/shared/utils/dateFormat'
 import { useEffect, useRef, useState } from 'react'
 import {
   confirmSupportTicket,
@@ -8,6 +9,10 @@ import {
   createSupportTicketFromVoice,
 } from '../services/supportService'
 import type { SupportCategory, SupportTicket, VoiceAnalyzeResponse } from '../types'
+import {
+  dateTimeLocalInputToIso,
+  isoToDateTimeLocalInput,
+} from '../utils/supportDateTime'
 
 type VoiceTicketModalProps = {
   catalogs: EquipmentCatalogs | null
@@ -45,6 +50,7 @@ function VoiceTicketDialog({
   const [subtypeId, setSubtypeId] = useState('')
   const [headquarterId, setHeadquarterId] = useState('')
   const [durationMinutes, setDurationMinutes] = useState('')
+  const [occurredAt, setOccurredAt] = useState('')
 
   const recorderRef = useRef<MediaRecorder | null>(null)
   const chunksRef = useRef<BlobPart[]>([])
@@ -101,6 +107,7 @@ function VoiceTicketDialog({
         ? String(result.ticket.durationMinutes)
         : ''
     )
+    setOccurredAt(isoToDateTimeLocalInput(result.ticket.occurredAt))
   }
 
   async function processAudioBlob(blob: Blob, fileName: string) {
@@ -208,6 +215,7 @@ function VoiceTicketDialog({
         subtypeId: subtypeId || null,
         headquarterId: headquarterId || null,
         durationMinutes: durationMinutes ? Number(durationMinutes) : null,
+        occurredAt: dateTimeLocalInputToIso(occurredAt),
         status,
       })
       onCompleted(
@@ -260,9 +268,12 @@ function VoiceTicketDialog({
             <>
               <div className="rounded-lg border border-slate-800 bg-slate-950/60 p-4 text-center">
                 <p className="text-xs text-slate-400">
-                  Cuenta qué atendiste, dónde, si lo resolviste y cuánto tardaste. Ejemplo:{' '}
+                  Cuenta qué atendiste, dónde, si lo resolviste, cuánto tardaste y (opcional) cuándo
+                  lo realizaste (ej. “hoy a las 9:30 am” o “ayer a las 3 pm”; si lo omites, se usará
+                  la hora de envío del mensaje). Ejemplo:{' '}
                   <em>
-                    “Atendí en sede norte facturación, la impresora térmica no imprimía, reinstalé el driver y quedó lista en 15 minutos.”
+                    “Atendí hoy a las 9:30 en sede norte facturación, la impresora térmica no
+                    imprimía, reinstalé el driver y quedó lista en 15 minutos.”
                   </em>
                 </p>
 
@@ -422,6 +433,21 @@ function VoiceTicketDialog({
                     value={durationMinutes}
                     onChange={(e) => setDurationMinutes(e.target.value)}
                   />
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="mb-1 block font-medium text-slate-300">
+                    Fecha y hora del soporte
+                  </label>
+                  <input
+                    aria-label="Fecha y hora del soporte"
+                    className="w-full rounded-md border border-slate-700 bg-slate-950 px-2.5 py-2 text-white"
+                    type="datetime-local"
+                    value={occurredAt}
+                    onChange={(e) => setOccurredAt(e.target.value)}
+                  />
+                  <p className="mt-1 text-[11px] text-slate-400">
+                    Registrado: {formatDateTime(draftResult.ticket.createdAt)}
+                  </p>
                 </div>
               </div>
 

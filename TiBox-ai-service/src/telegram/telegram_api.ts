@@ -27,6 +27,7 @@ export type TelegramAudio = {
 export type TelegramMessage = {
   audio?: TelegramAudio
   chat: TelegramChat
+  date?: number
   from?: TelegramUser
   message_id: number
   text?: string

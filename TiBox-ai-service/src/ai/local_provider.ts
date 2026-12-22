@@ -62,12 +62,13 @@ export class LocalProvider {
     transcriptOrText: string,
     context: CatalogContext | undefined,
     settings: LocalSettings,
-    fromVoiceTranscript = false
+    fromVoiceTranscript = false,
+    referenceTime?: string
   ): Promise<TicketExtraction> {
     const baseUrl = settings.ollamaUrl.replace(/\/$/, '')
     const systemInstruction = fromVoiceTranscript
-      ? buildVoiceExtractionPrompt(context)
-      : buildTextExtractionPrompt(transcriptOrText, context)
+      ? buildVoiceExtractionPrompt(context, referenceTime)
+      : buildTextExtractionPrompt(transcriptOrText, context, referenceTime)
 
     const userContent = fromVoiceTranscript
       ? `TRANSCRIPCIÓN DEL AUDIO:\n${transcriptOrText}`
@@ -115,10 +116,17 @@ export class LocalProvider {
     mimeType: string,
     fileName: string,
     context: CatalogContext | undefined,
-    settings: LocalSettings
+    settings: LocalSettings,
+    referenceTime?: string
   ): Promise<TicketExtraction> {
     const transcript = await this.transcribeWithWhisper(audioBuffer, mimeType, fileName, settings)
-    const extracted = await this.extractWithOllama(transcript, context, settings, true)
+    const extracted = await this.extractWithOllama(
+      transcript,
+      context,
+      settings,
+      true,
+      referenceTime
+    )
     return {
       ...extracted,
       transcript: extracted.transcript || transcript,
@@ -128,9 +136,10 @@ export class LocalProvider {
   async analyzeText(
     text: string,
     context: CatalogContext | undefined,
-    settings: LocalSettings
+    settings: LocalSettings,
+    referenceTime?: string
   ): Promise<TicketExtraction> {
-    return this.extractWithOllama(text, context, settings, false)
+    return this.extractWithOllama(text, context, settings, false, referenceTime)
   }
 
   async generateExecutiveSummary(

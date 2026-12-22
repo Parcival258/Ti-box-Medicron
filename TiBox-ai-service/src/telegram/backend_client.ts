@@ -2,10 +2,12 @@ import type { AnalyzeResult, CatalogContext } from '../ai/schema.js'
 
 export type CreatedTelegramTicket = {
   category?: { name: string } | null
+  createdAt?: string | null
   durationMinutes?: number | null
   headquarter?: { name: string } | null
   id: string
   location?: { area?: string | null; office?: string | null } | null
+  occurredAt?: string | null
   priority: string
   problemSummary: string
   resolutionSummary?: string | null
@@ -67,6 +69,7 @@ export class BackendSupportClient {
     audioBase64?: string | null
     audioFileName?: string | null
     audioMimeType?: string | null
+    messageSentAt?: string | null
     source: 'telegram_voice' | 'telegram_text'
     status?: 'draft' | 'open' | 'resolved'
     telegramChatId: string

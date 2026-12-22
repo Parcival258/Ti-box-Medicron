@@ -1,10 +1,12 @@
 import type { EquipmentCatalogs } from '@/features/inventory/types/equipmentCatalogs'
 import { AppLoader } from '@/shared/ui/Loaders'
+import { formatDateTime } from '@/shared/utils/dateFormat'
 import { useState } from 'react'
 import {
   generateSupportExecutiveSummary,
   getSupportReportCsvUrl,
 } from '../services/supportService'
+import { hasDistinctSupportTimestamp } from '../utils/supportDateTime'
 import type {
   SupportCategory,
   SupportReportPeriodType,
@@ -438,7 +440,7 @@ export function SupportReportsTab({
                 <thead className="border-b border-slate-800 text-[11px] uppercase text-slate-400">
                   <tr>
                     <th className="px-2 py-2">#</th>
-                    <th className="px-2 py-2">Fecha</th>
+                    <th className="px-2 py-2">Fecha soporte</th>
                     <th className="px-2 py-2">Categoría / Subtipo</th>
                     <th className="px-2 py-2">Título / Solución</th>
                     <th className="px-2 py-2">Sede</th>
@@ -452,9 +454,12 @@ export function SupportReportsTab({
                     <tr key={t.id}>
                       <td className="px-2 py-2 font-mono text-slate-400">#{t.ticketNumber}</td>
                       <td className="px-2 py-2 text-slate-300">
-                        {t.occurredAt
-                          ? new Date(t.occurredAt).toLocaleDateString('es-CO')
-                          : '—'}
+                        <p>{formatDateTime(t.occurredAt, '—')}</p>
+                        {hasDistinctSupportTimestamp(t.occurredAt, t.createdAt) && (
+                          <p className="text-[11px] text-slate-400">
+                            Reg: {formatDateTime(t.createdAt)}
+                          </p>
+                        )}
                       </td>
                       <td className="px-2 py-2 text-slate-300">
                         <span className="font-medium text-white">{t.categoryName}</span>

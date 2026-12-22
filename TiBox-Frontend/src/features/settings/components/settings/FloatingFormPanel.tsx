@@ -1,4 +1,5 @@
-import { useId, type ReactNode } from 'react'
+import { useEffect, useId, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { useEscapeKey } from '@/shared/hooks/useEscapeKey'
 
 type FloatingFormPanelProps = {
@@ -11,7 +12,15 @@ export function FloatingFormPanel({ children, onClose, title }: FloatingFormPane
   const titleId = useId()
   useEscapeKey(true, onClose)
 
-  return (
+  useEffect(() => {
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.body.style.overflow = previousOverflow
+    }
+  }, [])
+
+  const dialog = (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 px-4 py-6 backdrop-blur-sm"
       role="dialog"
@@ -23,7 +32,7 @@ export function FloatingFormPanel({ children, onClose, title }: FloatingFormPane
         }
       }}
     >
-      <section className="max-h-[calc(100vh-3rem)] w-full max-w-3xl overflow-y-auto rounded-lg border border-slate-800 bg-slate-900 shadow-2xl shadow-slate-950/40">
+      <section className="max-h-[calc(100vh-3rem)] max-h-[calc(100dvh-3rem)] w-full max-w-3xl overflow-y-auto rounded-lg border border-slate-800 bg-slate-900 shadow-2xl shadow-slate-950/40">
         <header className="flex items-center justify-between gap-4 border-b border-slate-800 px-5 py-4">
           <h3 className="text-base font-semibold text-white" id={titleId}>{title}</h3>
           <button
@@ -52,4 +61,6 @@ export function FloatingFormPanel({ children, onClose, title }: FloatingFormPane
       </section>
     </div>
   )
+
+  return createPortal(dialog, document.body)
 }

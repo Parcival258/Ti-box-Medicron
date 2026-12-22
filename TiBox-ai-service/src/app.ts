@@ -160,6 +160,11 @@ export function createApp(deps: AppDependencies) {
         }
       }
 
+      const referenceTime =
+        typeof req.body?.referenceTime === 'string' && req.body.referenceTime.trim()
+          ? req.body.referenceTime.trim()
+          : undefined
+
       try {
         const result = await orchestrator.analyzeVoice(
           {
@@ -167,6 +172,7 @@ export function createApp(deps: AppDependencies) {
             fileName: req.file.originalname || 'voice-note.webm',
             mimeType: req.file.mimetype || 'audio/webm',
             context,
+            referenceTime,
           },
           deps.settingsManager.get()
         )
@@ -180,7 +186,9 @@ export function createApp(deps: AppDependencies) {
   )
 
   app.post('/analyze/text', requireServiceToken, async (req: Request, res: Response) => {
-    const body = req.body as { context?: CatalogContext; text?: string } | undefined
+    const body = req.body as
+      | { context?: CatalogContext; referenceTime?: string; text?: string }
+      | undefined
     const text = body?.text?.trim()
     if (!text) {
       res.status(422).json({ message: 'El campo "text" es obligatorio.' })
@@ -189,7 +197,11 @@ export function createApp(deps: AppDependencies) {
 
     try {
       const result = await orchestrator.analyzeText(
-        { text, context: body?.context },
+        {
+          text,
+          context: body?.context,
+          referenceTime: body?.referenceTime?.trim() || undefined,
+        },
         deps.settingsManager.get()
       )
       res.json(result)

@@ -19,6 +19,7 @@ vi.mock('../services/supportService', async () => {
     getSupportDashboard: vi.fn(),
     getSupportTickets: vi.fn(),
     getSupportReport: vi.fn(),
+    createSupportTicket: vi.fn(),
     confirmSupportTicket: vi.fn(),
   }
 })
@@ -182,6 +183,11 @@ describe('SupportPage', () => {
       ...mockTicketsPage.data[0],
       status: 'resolved',
     })
+    vi.mocked(supportService.createSupportTicket).mockResolvedValue({
+      ...mockTicketsPage.data[0],
+      id: 'tk-new-1',
+      status: 'resolved',
+    })
   })
 
   afterEach(() => {
@@ -231,5 +237,104 @@ describe('SupportPage', () => {
       })
     })
     expect(showSuccess).toHaveBeenCalledWith('Caso confirmado y cerrado')
+  })
+
+  it('sends occurredAt when specified in manual form and null when left blank', async () => {
+    render(
+      <SupportPage
+        canCreate
+        canManage
+        canManageIntegrations
+        canViewReports
+        canViewTickets
+        catalogs={null}
+        requestConfirmation={vi.fn()}
+        showSuccess={vi.fn()}
+      />
+    )
+
+    fireEvent.click(screen.getByRole('tab', { name: /Casos y Borradores/i }))
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /\+ Nuevo manual/i })).toBeInTheDocument()
+    })
+
+    // 1. Blank occurredAt -> sends null
+    fireEvent.click(screen.getByRole('button', { name: /\+ Nuevo manual/i }))
+    fireEvent.change(screen.getByPlaceholderText(/Atasco en impresora térmica/i), {
+      target: { value: 'Caso sin fecha' },
+    })
+    const textareas = document.querySelectorAll('textarea')
+    fireEvent.change(textareas[0], { target: { value: 'Problema sin fecha' } })
+    fireEvent.click(screen.getByRole('button', { name: /Registrar caso/i }))
+
+    await waitFor(() => {
+      expect(supportService.createSupportTicket).toHaveBeenCalledWith(
+        expect.objectContaining({
+          title: 'Caso sin fecha',
+          occurredAt: null,
+        })
+      )
+    })
+
+    // 2. Explicit occurredAt -> sends ISO string
+    fireEvent.click(screen.getByRole('button', { name: /\+ Nuevo manual/i }))
+    fireEvent.change(screen.getByPlaceholderText(/Atasco en impresora térmica/i), {
+      target: { value: 'Caso con fecha' },
+    })
+    const textareas2 = document.querySelectorAll('textarea')
+    fireEvent.change(textareas2[0], { target: { value: 'Problema con fecha' } })
+    fireEvent.change(screen.getByLabelText('Fecha y hora de realización del soporte'), {
+      target: { value: '2026-12-20T09:30' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: /Registrar caso/i }))
+
+    await waitFor(() => {
+      expect(supportService.createSupportTicket).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          title: 'Caso con fecha',
+          occurredAt: new Date('2026-12-20T09:30').toISOString(),
+        })
+      )
+    })
+  })
+
+  it('displays distinct support execution time and registration time in table and detail modal', async () => {
+    vi.mocked(supportService.getSupportTickets).mockResolvedValue({
+      ...mockTicketsPage,
+      data: [
+        {
+          ...mockTicketsPage.data[0],
+          status: 'resolved',
+          occurredAt: '2026-12-10T14:30:00.000Z',
+          createdAt: '2026-12-11T16:00:00.000Z',
+        },
+      ],
+      draftCount: 0,
+    })
+
+    render(
+      <SupportPage
+        canCreate
+        canManage
+        canManageIntegrations
+        canViewReports
+        canViewTickets
+        catalogs={null}
+        requestConfirmation={vi.fn()}
+        showSuccess={vi.fn()}
+      />
+    )
+
+    fireEvent.click(screen.getByRole('tab', { name: /Casos y Borradores/i }))
+    await waitFor(() => {
+      expect(screen.getByText(/Soporte:/i)).toBeInTheDocument()
+    })
+    expect(screen.getByText(/Registrado:/i)).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Ver' }))
+    await waitFor(() => {
+      expect(screen.getByText('Fecha y hora del soporte:')).toBeInTheDocument()
+    })
+    expect(screen.getByText('Fecha de registro:')).toBeInTheDocument()
   })
 })

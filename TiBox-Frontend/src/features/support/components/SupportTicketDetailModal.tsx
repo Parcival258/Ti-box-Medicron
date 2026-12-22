@@ -1,4 +1,5 @@
 import { useEscapeKey } from '@/shared/hooks/useEscapeKey'
+import { formatDateTime } from '@/shared/utils/dateFormat'
 import { useState } from 'react'
 import { getSupportTicketAudioUrl } from '../services/supportService'
 import type { SupportTicket } from '../types'
@@ -72,6 +73,26 @@ export function SupportTicketDetailModal({
                 {ticket.durationMinutes ? `${ticket.durationMinutes} min` : 'No registrada'}
               </p>
             </div>
+            <div>
+              <span className="text-slate-400">Fecha y hora del soporte:</span>
+              <p className="mt-0.5 font-medium text-cyan-200">
+                {formatDateTime(ticket.occurredAt)}
+              </p>
+            </div>
+            <div>
+              <span className="text-slate-400">Fecha de registro:</span>
+              <p className="mt-0.5 font-medium text-white">
+                {formatDateTime(ticket.createdAt)}
+              </p>
+            </div>
+            {ticket.resolvedAt && (
+              <div>
+                <span className="text-slate-400">Fecha de cierre:</span>
+                <p className="mt-0.5 font-medium text-emerald-200">
+                  {formatDateTime(ticket.resolvedAt)}
+                </p>
+              </div>
+            )}
             {ticket.equipment && (
               <div className="sm:col-span-2">
                 <span className="text-slate-400">Equipo vinculado:</span>

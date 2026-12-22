@@ -1,7 +1,12 @@
 import type { EquipmentCatalogs } from '@/features/inventory/types/equipmentCatalogs'
 import { useEscapeKey } from '@/shared/hooks/useEscapeKey'
 import { ErrorNotice } from '@/shared/ui'
+import { formatDateTime } from '@/shared/utils/dateFormat'
 import { useState, type FormEvent } from 'react'
+import {
+  dateTimeLocalInputToIso,
+  isoToDateTimeLocalInput,
+} from '../utils/supportDateTime'
 import type {
   SupportCategory,
   SupportTicket,
@@ -59,6 +64,9 @@ function SupportTicketFormDialog({
       ? String(initialTicket.durationMinutes)
       : ''
   )
+  const [occurredAt, setOccurredAt] = useState(
+    initialTicket ? isoToDateTimeLocalInput(initialTicket.occurredAt) : ''
+  )
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -89,6 +97,7 @@ function SupportTicketFormDialog({
           requesterName: requesterName.trim() || null,
           handledBy: handledBy || null,
           durationMinutes: durationMinutes ? Number(durationMinutes) : null,
+          occurredAt: dateTimeLocalInputToIso(occurredAt),
         },
         initialTicket?.id
       )
@@ -257,7 +266,25 @@ function SupportTicketFormDialog({
               />
             </div>
 
-            <div className="sm:col-span-2">
+            <div>
+              <label className="mb-1 block text-xs font-medium text-slate-300">
+                Fecha y hora de realización
+              </label>
+              <input
+                aria-label="Fecha y hora de realización del soporte"
+                className="w-full rounded-md border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+                type="datetime-local"
+                value={occurredAt}
+                onChange={(e) => setOccurredAt(e.target.value)}
+              />
+              <p className="mt-1 text-[11px] text-slate-400">
+                {initialTicket
+                  ? `Registrado el ${formatDateTime(initialTicket.createdAt)}. Si se borra, se usará la fecha de registro.`
+                  : 'Opcional. Si se deja vacía, se usará la fecha y hora de registro.'}
+              </p>
+            </div>
+
+            <div>
               <label className="mb-1 block text-xs font-medium text-slate-300">
                 Técnico responsable
               </label>

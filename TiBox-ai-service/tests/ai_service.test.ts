@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { GeminiProvider } from '../src/ai/gemini_provider.js'
 import { LocalProvider } from '../src/ai/local_provider.js'
 import { AiOrchestrator } from '../src/ai/orchestrator.js'
+import { buildTextExtractionPrompt, buildVoiceExtractionPrompt } from '../src/ai/prompt.js'
 import { createApp } from '../src/app.js'
 import { SettingsManager } from '../src/config/settings.js'
 import type { BackendSupportClient } from '../src/telegram/backend_client.js'
@@ -22,6 +23,7 @@ const sampleExtraction = {
   priority: 'medium' as const,
   suggestedStatus: 'resolved' as const,
   durationMinutes: 15,
+  occurredAt: null,
   headquarterName: 'Sede Norte',
   locationHint: 'Facturación',
   equipmentHint: null,
@@ -292,6 +294,7 @@ describe('TiBox AI Service', () => {
         priority: 'medium',
         status: 'draft',
         durationMinutes: 15,
+        occurredAt: '2026-12-21T14:30:00.000Z',
         category: { name: 'Impresoras' },
         subtype: { name: 'Atasco de papel' },
         headquarter: { name: 'Sede Norte' },
@@ -320,18 +323,28 @@ describe('TiBox AI Service', () => {
     )
 
     // 2. Voice note
+    const telegramMessageUnix = Math.floor(Date.parse('2026-12-21T14:30:00.000Z') / 1000)
+    const analyzeVoiceSpy = vi.spyOn(orchestrator, 'analyzeVoice')
     await bot.handleUpdate({
       update_id: 11,
       message: {
         message_id: 2,
+        date: telegramMessageUnix,
         chat: { id: 777, type: 'private' },
         from: { id: 777, first_name: 'Andrés' },
         voice: { file_id: 'f-voice-1', mime_type: 'audio/ogg', duration: 12 },
       },
     })
+    expect(analyzeVoiceSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        referenceTime: '2026-12-21T14:30:00.000Z',
+      }),
+      expect.any(Object)
+    )
     expect(backendClientMock.createTicketFromTelegram).toHaveBeenCalledWith(
       expect.objectContaining({
         telegramChatId: '777',
+        messageSentAt: '2026-12-21T14:30:00.000Z',
         source: 'telegram_voice',
         status: 'draft',
       })
@@ -339,7 +352,7 @@ describe('TiBox AI Service', () => {
     expect(telegramApiMock.sendMessage).toHaveBeenLastCalledWith(
       'tg-token',
       '777',
-      expect.stringContaining('Borrador #42'),
+      expect.stringContaining('Fecha soporte:'),
       expect.objectContaining({
         inline_keyboard: expect.any(Array),
       })
@@ -364,5 +377,18 @@ describe('TiBox AI Service', () => {
       action: 'confirm_resolved',
     })
     expect(telegramApiMock.answerCallbackQuery).toHaveBeenCalled()
+  })
+
+  it('injects reference timestamp and occurredAt extraction rules into prompts', () => {
+    const refIso = '2026-12-21T18:15:00.000Z'
+    const voicePrompt = buildVoiceExtractionPrompt(undefined, refIso)
+    expect(voicePrompt).toContain('FECHA Y HORA DE ENVÍO DEL MENSAJE')
+    expect(voicePrompt).toContain('2026-12-21T13:15:00-05:00')
+    expect(voicePrompt).toContain('occurredAt')
+
+    const textPrompt = buildTextExtractionPrompt('Atendí ayer a las 3 pm', undefined, refIso)
+    expect(textPrompt).toContain('FECHA Y HORA DE ENVÍO DEL MENSAJE')
+    expect(textPrompt).toContain('2026-12-21T13:15:00-05:00')
+    expect(textPrompt).toContain('occurredAt = null')
   })
 })

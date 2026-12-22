@@ -1,7 +1,9 @@
 import type { EquipmentCatalogs } from '@/features/inventory/types/equipmentCatalogs'
 import { AppLoader } from '@/shared/ui/Loaders'
+import { formatDateTime } from '@/shared/utils/dateFormat'
 import { useState } from 'react'
 import { getSupportTicketAudioUrl } from '../services/supportService'
+import { hasDistinctSupportTimestamp } from '../utils/supportDateTime'
 import type {
   SupportCategory,
   SupportTicket,
@@ -206,6 +208,12 @@ export function SupportTicketsTab({
                     {draft.subtype ? ` › ${draft.subtype.name}` : ''}
                     {draft.headquarter ? ` · ${draft.headquarter.name}` : ''}
                   </p>
+                  <p className="text-[11px] text-slate-400">
+                    Soporte: {formatDateTime(draft.occurredAt)}
+                    {hasDistinctSupportTimestamp(draft.occurredAt, draft.createdAt)
+                      ? ` · Registrado: ${formatDateTime(draft.createdAt)}`
+                      : ''}
+                  </p>
                   {draft.rawTranscript && (
                     <p className="rounded bg-slate-950/70 p-2 text-[11px] italic text-slate-400">
                       “{draft.rawTranscript}”
@@ -297,12 +305,14 @@ export function SupportTicketsTab({
                       {ticket.title}
                     </button>
                     <p className="mt-0.5 text-[11px] text-slate-400">
-                      {new Date(ticket.occurredAt).toLocaleString('es-CO', {
-                        dateStyle: 'short',
-                        timeStyle: 'short',
-                      })}{' '}
-                      · {SOURCE_LABELS[ticket.source] ?? ticket.source}
+                      Soporte: {formatDateTime(ticket.occurredAt)} ·{' '}
+                      {SOURCE_LABELS[ticket.source] ?? ticket.source}
                     </p>
+                    {hasDistinctSupportTimestamp(ticket.occurredAt, ticket.createdAt) && (
+                      <p className="text-[11px] text-slate-500">
+                        Registrado: {formatDateTime(ticket.createdAt)}
+                      </p>
+                    )}
                   </td>
                   <td className="px-3 py-3 text-slate-300">
                     <p>{ticket.category?.name ?? 'Sin categoría'}</p>

@@ -39,6 +39,7 @@ export function SupportIntegrationsTab({ canManageIntegrations }: SupportIntegra
   const [testingTarget, setTestingTarget] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
+  const [reloadTick, setReloadTick] = useState(0)
 
   useEffect(() => {
     let active = true
@@ -56,6 +57,7 @@ export function SupportIntegrationsTab({ canManageIntegrations }: SupportIntegra
           const cfg = await getSupportIntegrationsConfig()
           if (!active) return
           setConfig(cfg)
+          setError(null)
           setAiMode(cfg.aiMode)
           setPrimaryProvider(cfg.primaryProvider)
           setGeminiModel(cfg.gemini.model)
@@ -68,16 +70,19 @@ export function SupportIntegrationsTab({ canManageIntegrations }: SupportIntegra
           setTgWebhookUrl(cfg.telegram.webhookUrl ?? '')
         } catch (err) {
           if (active) {
+            setConfig(null)
             setError(err instanceof Error ? err.message : 'No se pudo cargar configuración de IA')
           }
         }
+      } else {
+        setConfig(null)
       }
     })
 
     return () => {
       active = false
     }
-  }, [canManageIntegrations])
+  }, [canManageIntegrations, reloadTick])
 
   async function handleGenerateCode() {
     setError(null)
@@ -218,18 +223,35 @@ export function SupportIntegrationsTab({ canManageIntegrations }: SupportIntegra
                 Alterna entre Gemini API, modelo Local (Whisper + Ollama) o modo Automático con respaldo.
               </p>
             </div>
-            <div className="rounded-md border border-slate-800 bg-slate-950 px-3 py-1.5 text-xs">
-              {aiStatus?.reachable ? (
-                <span className="text-emerald-300">● Microservicio conectado</span>
-              ) : (
-                <span className="text-rose-300">
-                  ● Desconectado ({aiStatus?.message || 'Inicia TiBox-ai-service'})
-                </span>
-              )}
+            <div className="flex items-center gap-2">
+              <div className="rounded-md border border-slate-800 bg-slate-950 px-3 py-1.5 text-xs">
+                {aiStatus?.reachable ? (
+                  <span className="text-emerald-300">● Microservicio conectado</span>
+                ) : (
+                  <span className="text-rose-300">
+                    ● Desconectado ({aiStatus?.message || 'Inicia TiBox-ai-service'})
+                  </span>
+                )}
+              </div>
+              <button
+                className="rounded-md border border-slate-700 px-2.5 py-1.5 text-xs text-slate-200 hover:border-cyan-500"
+                type="button"
+                onClick={() => setReloadTick((tick) => tick + 1)}
+              >
+                Reintentar
+              </button>
             </div>
           </div>
 
-          {aiStatus?.reachable && (
+          {aiStatus?.reachable && !config && error && (
+            <div className="mt-4 rounded-lg border border-rose-800 bg-rose-950/30 p-4 text-xs text-rose-200">
+              No se pudo autenticar contra el microservicio ({error}). Revisa que{' '}
+              <code>AI_SERVICE_URL</code> y <code>AI_SERVICE_SECRET</code> coincidan entre{' '}
+              <code>TiBox-backend/.env</code> y <code>TiBox-ai-service/.env</code>.
+            </div>
+          )}
+
+          {aiStatus?.reachable && config && (
             <form className="mt-4 space-y-5" onSubmit={handleSaveConfig}>
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
