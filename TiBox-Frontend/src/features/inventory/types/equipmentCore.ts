@@ -32,7 +32,7 @@ export type Equipment = {
 }
 
 export type EquipmentPayload = {
-  internalCode: string
+  internalCode?: string
   assetTag?: string
   serial: string
   type: string
@@ -55,6 +55,12 @@ export type EquipmentPayload = {
   leaseContractNumber?: string
   leaseUntil?: string
   notes?: string
+}
+
+export type NextEquipmentCodeResponse = {
+  code: string
+  nextNumber: number
+  prefix: string
 }
 
 export type EquipmentFilters = {

@@ -1,4 +1,5 @@
 import type { Equipment } from '../../types/equipmentCore'
+import { inferEquipmentTypeCapabilities } from '../../utils/equipmentTypeCapabilities'
 import { formatDate } from '@/shared/utils/dateFormat'
 import { equipmentStatusLabel, ownershipTypeLabel } from '@/shared/utils/enumLabels'
 import { Info, Section } from './LifeSheetFields'
@@ -9,6 +10,22 @@ type LifeSheetEquipmentDetailsProps = {
 }
 
 export function LifeSheetEquipmentDetails({ equipment }: LifeSheetEquipmentDetailsProps) {
+  const inferred = inferEquipmentTypeCapabilities(equipment.type)
+  const hasNetworkData = Boolean(equipment.ipAddresses || equipment.macAddress)
+  const hasHardwareData = Boolean(
+    equipment.processor ||
+      equipment.storageType ||
+      (equipment.storageCapacityGb !== null && equipment.storageCapacityGb !== undefined)
+  )
+  const showNetworkFields = inferred.hasNetworkFields || hasNetworkData
+  const showHardwareFields = inferred.hasHardwareFields || hasHardwareData
+  const technicalSectionTitle =
+    showNetworkFields && showHardwareFields
+      ? 'Red y hardware'
+      : showNetworkFields
+        ? 'Red'
+        : 'Hardware'
+
   return (
     <>
       <Section title="Identificacion">
@@ -18,13 +35,23 @@ export function LifeSheetEquipmentDetails({ equipment }: LifeSheetEquipmentDetai
         <Info label="Propiedad" value={ownershipTypeLabel(equipment.ownershipType)} />
       </Section>
 
-      <Section title="Red y hardware">
-        <Info label="IP(s)" value={valueOrEmpty(equipment.ipAddresses)} />
-        <Info label="MAC" value={valueOrEmpty(equipment.macAddress)} />
-        <Info label="Procesador" value={valueOrEmpty(equipment.processor)} />
-        <Info label="Almacenamiento" value={valueOrEmpty(equipment.storageType)} />
-        <Info label="Capacidad" value={formatStorageCapacity(equipment.storageCapacityGb)} />
-      </Section>
+      {(showNetworkFields || showHardwareFields) && (
+        <Section title={technicalSectionTitle}>
+          {showNetworkFields && (
+            <>
+              <Info label="IP(s)" value={valueOrEmpty(equipment.ipAddresses)} />
+              <Info label="MAC" value={valueOrEmpty(equipment.macAddress)} />
+            </>
+          )}
+          {showHardwareFields && (
+            <>
+              <Info label="Procesador" value={valueOrEmpty(equipment.processor)} />
+              <Info label="Almacenamiento" value={valueOrEmpty(equipment.storageType)} />
+              <Info label="Capacidad" value={formatStorageCapacity(equipment.storageCapacityGb)} />
+            </>
+          )}
+        </Section>
+      )}
 
       <Section title="Ubicacion y responsables">
         <Info label="Sede" value={valueOrEmpty(equipment.headquarter?.name)} />

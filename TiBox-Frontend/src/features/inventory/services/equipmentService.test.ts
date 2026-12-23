@@ -8,6 +8,7 @@ import {
   deleteEquipmentAttachment,
   getEquipment,
   getEquipmentLifeSheet,
+  getNextEquipmentCode,
   uploadEquipmentAttachment,
 } from './equipmentService'
 
@@ -39,7 +40,8 @@ describe('equipmentService', () => {
     })
     vi.stubGlobal('fetch', fetchMock)
 
-    await createEquipment({ internalCode: 'EQ-1', serial: 'SER-1', type: 'Portatil' })
+    await createEquipment({ serial: 'SER-1', type: 'Portatil' })
+    await getNextEquipmentCode('Torre')
     await getEquipmentLifeSheet('equipment-1')
     await createEquipmentType({ name: 'Portatil' })
     await assignEquipment('equipment-1', 'user-1', 'Entrega inicial')
@@ -54,6 +56,7 @@ describe('equipmentService', () => {
     const requestedUrls = fetchMock.mock.calls.map((call) => call[0])
     expect(requestedUrls).toEqual([
       'http://localhost:3333/api/v1/equipment',
+      'http://localhost:3333/api/v1/equipment/next-code?type=Torre',
       'http://localhost:3333/api/v1/equipment/equipment-1/life-sheet',
       'http://localhost:3333/api/v1/equipment-types',
       'http://localhost:3333/api/v1/equipment/equipment-1/assignments',

@@ -18,7 +18,7 @@ const leaseFields = {
 }
 
 const equipmentFields = {
-  internalCode: vine.string().trim().minLength(2).maxLength(100),
+  internalCode: vine.string().trim().maxLength(100).optional(),
   assetTag: vine.string().trim().maxLength(100).optional(),
   serial: vine.string().trim().minLength(2).maxLength(150),
   type: vine.string().trim().minLength(2).maxLength(100),
@@ -45,8 +45,12 @@ const equipmentFields = {
 
 export const createEquipmentValidator = vine.create(equipmentFields)
 
+export const nextEquipmentCodeValidator = vine.create({
+  type: vine.string().trim().minLength(2).maxLength(100),
+})
+
 export const updateEquipmentValidator = vine.create({
-  internalCode: vine.string().trim().minLength(2).maxLength(100).optional(),
+  internalCode: vine.string().trim().maxLength(100).optional(),
   assetTag: vine.string().trim().maxLength(100).optional(),
   serial: vine.string().trim().minLength(2).maxLength(150).optional(),
   type: vine.string().trim().minLength(2).maxLength(100).optional(),

@@ -375,12 +375,16 @@ export class EquipmentLoanSchema extends BaseModel {
 }
 
 export class EquipmentTypeSchema extends BaseModel {
-  static $columns = ['createdAt', 'description', 'id', 'isActive', 'name', 'updatedAt'] as const
+  static $columns = ['createdAt', 'description', 'hasHardwareFields', 'hasNetworkFields', 'id', 'isActive', 'name', 'updatedAt'] as const
   $columns = EquipmentTypeSchema.$columns
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
   @column()
   declare description: string | null
+  @column()
+  declare hasHardwareFields: boolean
+  @column()
+  declare hasNetworkFields: boolean
   @column({ isPrimary: true })
   declare id: string
   @column()

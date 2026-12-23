@@ -6,9 +6,14 @@ import { statusOptions } from './equipmentFormState'
 
 type EquipmentFormSectionsProps = {
   catalogs: EquipmentCatalogs | null
+  codePreview: string
   form: EquipmentFormState
+  isLoadingCodePreview: boolean
   locationOptions: LocationSelectorOptions
   locationSelector: LocationSelectorState
+  mode: 'create' | 'edit'
+  showHardwareFields: boolean
+  showNetworkFields: boolean
   onChangeField: <Key extends keyof EquipmentFormState>(
     key: Key,
     value: EquipmentFormState[Key]
@@ -19,25 +24,57 @@ type EquipmentFormSectionsProps = {
 
 export function EquipmentFormSections({
   catalogs,
+  codePreview,
   form,
+  isLoadingCodePreview,
   locationOptions,
   locationSelector,
+  mode,
+  showHardwareFields,
+  showNetworkFields,
   onChangeField,
   onChangeLocationArea,
   onChangeLocationFloor,
 }: EquipmentFormSectionsProps) {
   const isLeased = form.ownershipType === 'leased'
+  const showTechnicalSection = showNetworkFields || showHardwareFields
+  const technicalSectionTitle =
+    showNetworkFields && showHardwareFields
+      ? 'Red y hardware'
+      : showNetworkFields
+        ? 'Red'
+        : 'Hardware'
 
   return (
     <div className="grid gap-5 p-5 lg:grid-cols-3">
       <FieldGroup title="Identificacion">
-        <Input
-          label="Codigo"
-          maxLength={100}
-          minLength={2}
+        <Select
+          label="Tipo"
           required
-          value={form.internalCode}
-          onChange={(value) => onChangeField('internalCode', value)}
+          value={form.type}
+          onChange={(value) => onChangeField('type', value)}
+          options={Array.from(new Set([...(catalogs?.types ?? []), form.type].filter(Boolean))).map((type) => ({
+            label: type,
+            value: type,
+          }))}
+        />
+        <Input
+          hint={
+            mode === 'create'
+              ? 'Código estandarizado (3 letras del tipo + consecutivo de 4 dígitos, ej. TOR-0001).'
+              : 'El código existente se conserva y no se reemplaza al editar.'
+          }
+          label="Código"
+          placeholder={mode === 'create' ? 'Se genera automáticamente al elegir el tipo' : undefined}
+          readOnly
+          value={
+            mode === 'create'
+              ? isLoadingCodePreview
+                ? 'Calculando...'
+                : codePreview
+              : form.internalCode
+          }
+          onChange={() => {}}
         />
         <Input
           label="Serial"
@@ -53,38 +90,38 @@ export function EquipmentFormSections({
           value={form.assetTag}
           onChange={(value) => onChangeField('assetTag', value)}
         />
-        <Select
-          label="Tipo"
-          required
-          value={form.type}
-          onChange={(value) => onChangeField('type', value)}
-          options={Array.from(new Set([...(catalogs?.types ?? []), form.type].filter(Boolean))).map((type) => ({
-            label: type,
-            value: type,
-          }))}
-        />
         <Input label="Marca" maxLength={120} value={form.brand} onChange={(value) => onChangeField('brand', value)} />
         <Input label="Modelo" maxLength={120} value={form.model} onChange={(value) => onChangeField('model', value)} />
       </FieldGroup>
 
-      <FieldGroup title="Red y hardware">
-        <Input label="IP(s)" value={form.ipAddresses} onChange={(value) => onChangeField('ipAddresses', value)} />
-        <Input label="MAC" maxLength={80} value={form.macAddress} onChange={(value) => onChangeField('macAddress', value)} />
-        <Input label="Procesador" maxLength={150} value={form.processor} onChange={(value) => onChangeField('processor', value)} />
-        <Input
-          label="Tipo almacenamiento"
-          maxLength={80}
-          value={form.storageType}
-          onChange={(value) => onChangeField('storageType', value)}
-        />
-        <Input
-          label="Capacidad GB"
-          min={0}
-          type="number"
-          value={form.storageCapacityGb}
-          onChange={(value) => onChangeField('storageCapacityGb', value)}
-        />
-      </FieldGroup>
+      {showTechnicalSection && (
+        <FieldGroup title={technicalSectionTitle}>
+          {showNetworkFields && (
+            <>
+              <Input label="IP(s)" value={form.ipAddresses} onChange={(value) => onChangeField('ipAddresses', value)} />
+              <Input label="MAC" maxLength={80} value={form.macAddress} onChange={(value) => onChangeField('macAddress', value)} />
+            </>
+          )}
+          {showHardwareFields && (
+            <>
+              <Input label="Procesador" maxLength={150} value={form.processor} onChange={(value) => onChangeField('processor', value)} />
+              <Input
+                label="Tipo almacenamiento"
+                maxLength={80}
+                value={form.storageType}
+                onChange={(value) => onChangeField('storageType', value)}
+              />
+              <Input
+                label="Capacidad GB"
+                min={0}
+                type="number"
+                value={form.storageCapacityGb}
+                onChange={(value) => onChangeField('storageCapacityGb', value)}
+              />
+            </>
+          )}
+        </FieldGroup>
+      )}
 
       <FieldGroup title="Estado y ubicacion">
         <Select
@@ -190,7 +227,7 @@ export function EquipmentFormSections({
         />
       </FieldGroup>
 
-      <div className="lg:col-span-2">
+      <div className={showTechnicalSection ? 'lg:col-span-2' : 'lg:col-span-3'}>
         <FieldGroup title="Notas">
           <Textarea label="Notas" value={form.notes} onChange={(value) => onChangeField('notes', value)} />
         </FieldGroup>

@@ -2,6 +2,7 @@ import { getJson } from '@/shared/services/api'
 import type {
   Equipment,
   EquipmentFilters,
+  NextEquipmentCodeResponse,
 } from '../types/equipmentCore'
 import type { EquipmentCatalogs } from '../types/equipmentCatalogs'
 import type { EquipmentLifeSheet } from '../types/equipmentLifeSheet'
@@ -30,4 +31,9 @@ export function getEquipmentLifeSheet(equipmentId: string) {
 
 export function getEquipmentCatalogs() {
   return getJson<EquipmentCatalogs>('/api/v1/equipment/catalogs')
+}
+
+export function getNextEquipmentCode(type: string) {
+  const params = new URLSearchParams({ type })
+  return getJson<NextEquipmentCodeResponse>(`/api/v1/equipment/next-code?${params.toString()}`)
 }

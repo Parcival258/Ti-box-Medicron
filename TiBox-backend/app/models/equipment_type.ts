@@ -14,6 +14,12 @@ export default class EquipmentType extends BaseModel {
   @column()
   declare isActive: boolean
 
+  @column()
+  declare hasNetworkFields: boolean
+
+  @column()
+  declare hasHardwareFields: boolean
+
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
 

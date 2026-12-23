@@ -104,30 +104,46 @@ export function equipmentToForm(equipment: Equipment | null): EquipmentFormState
   }
 }
 
-export function formToEquipmentPayload(form: EquipmentFormState): EquipmentPayload {
+export function formToEquipmentPayload(
+  form: EquipmentFormState,
+  options?: {
+    includeHardwareFields?: boolean
+    includeNetworkFields?: boolean
+  }
+): EquipmentPayload {
+  const includeNetworkFields = options?.includeNetworkFields ?? true
+  const includeHardwareFields = options?.includeHardwareFields ?? true
+
   return {
-    internalCode: form.internalCode.trim(),
     serial: form.serial.trim(),
     type: form.type.trim(),
     assetTag: optional(form.assetTag),
     brand: optional(form.brand),
     currentResponsibleId: optional(form.currentResponsibleId),
     headquarterId: optional(form.headquarterId),
-    ipAddresses: optional(form.ipAddresses),
+    ...(includeNetworkFields
+      ? {
+          ipAddresses: optional(form.ipAddresses),
+          macAddress: optional(form.macAddress),
+        }
+      : {}),
     leaseContractNumber: optional(form.leaseContractNumber),
     leaseProvider: optional(form.leaseProvider),
     leaseUntil: optional(form.leaseUntil),
     locationId: optional(form.locationId),
-    macAddress: optional(form.macAddress),
     model: optional(form.model),
     notes: optional(form.notes),
     ownershipType: form.ownershipType,
-    processor: optional(form.processor),
+    ...(includeHardwareFields
+      ? {
+          processor: optional(form.processor),
+          storageCapacityGb: form.storageCapacityGb ? Number(form.storageCapacityGb) : undefined,
+          storageType: optional(form.storageType),
+        }
+      : {}),
     purchaseDate: optional(form.purchaseDate),
     secondaryResponsibleId: optional(form.secondaryResponsibleId),
     status: form.status,
-    storageCapacityGb: form.storageCapacityGb ? Number(form.storageCapacityGb) : undefined,
-    storageType: optional(form.storageType),
     warrantyUntil: optional(form.warrantyUntil),
   }
 }

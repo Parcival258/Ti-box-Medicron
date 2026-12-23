@@ -49,13 +49,12 @@ function rowToPayload(
   errors: string[]
 ) {
   const get = (header: string) => row[headerIndex.get(header) ?? -1]?.trim() ?? ''
-  const internalCode = get('codigo')
   const serial = get('serial')
   const type = get('tipo')
   const rowErrors: string[] = []
 
-  if (!internalCode || !serial || !type) {
-    errors.push(`Fila ${rowNumber}: codigo, serial y tipo son obligatorios.`)
+  if (!serial || !type) {
+    errors.push(`Fila ${rowNumber}: serial y tipo son obligatorios.`)
     return null
   }
 
@@ -102,7 +101,6 @@ function rowToPayload(
   }
 
   const payload: EquipmentPayload = {
-    internalCode,
     serial,
     type,
     assetTag: optional(get('placa_inventario')),

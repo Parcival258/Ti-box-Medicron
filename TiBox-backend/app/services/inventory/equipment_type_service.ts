@@ -1,5 +1,6 @@
 import Equipment from '#models/equipment'
 import EquipmentType from '#models/equipment_type'
+import { inferEquipmentTypeCapabilities } from '#services/inventory/equipment_type_capabilities'
 
 type EquipmentTypePayload = Partial<EquipmentType>
 
@@ -9,7 +10,13 @@ export default class EquipmentTypeService {
   }
 
   create(payload: EquipmentTypePayload) {
-    return EquipmentType.create(payload)
+    const inferred = inferEquipmentTypeCapabilities(payload.name ?? '')
+
+    return EquipmentType.create({
+      ...payload,
+      hasNetworkFields: payload.hasNetworkFields ?? inferred.hasNetworkFields,
+      hasHardwareFields: payload.hasHardwareFields ?? inferred.hasHardwareFields,
+    })
   }
 
   find(id: string) {

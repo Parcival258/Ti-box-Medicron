@@ -119,6 +119,7 @@ export function createInventoryWorkspaceActions({
       setSelectedEquipmentId(createdEquipment.id)
       await refreshCoreData()
       await refreshSelectedLifeSheet(createdEquipment.id)
+      showSuccess('Equipo creado', `Código asignado: ${createdEquipment.internalCode}.`)
       return
     }
 
