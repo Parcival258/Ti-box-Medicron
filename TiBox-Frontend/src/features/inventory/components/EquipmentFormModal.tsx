@@ -1,6 +1,8 @@
-import { useId, useMemo, useState, type FormEvent } from 'react'
+import { useEffect, useId, useMemo, useState, type FormEvent } from 'react'
 import { useEscapeKey } from '@/shared/hooks/useEscapeKey'
 import { formatApiError } from '@/shared/utils/apiErrorMessage'
+import { getNextEquipmentCode } from '../services/equipmentQuery'
+import { resolveEquipmentTypeCapabilities } from '../utils/equipmentTypeCapabilities'
 import type { EquipmentCatalogs } from '../types/equipmentCatalogs'
 import type { Equipment, EquipmentPayload } from '../types/equipmentCore'
 import { EquipmentFormSections } from './equipmentForm/EquipmentFormSections'
@@ -55,11 +57,64 @@ function EquipmentFormModalContent({
   const [form, setForm] = useState<EquipmentFormState>(() => equipmentToForm(equipment))
   const [submitState, setSubmitState] = useState<'idle' | 'submitting' | 'error'>('idle')
   const [submitError, setSubmitError] = useState<string | null>(null)
+  const [codePreviewState, setCodePreviewState] = useState<{
+    code: string
+    forType: string
+  } | null>(null)
   const [locationSelector, setLocationSelector] = useState<LocationSelectorState>(() =>
     locationSelectorFromId(equipmentToForm(equipment).locationId, catalogs)
   )
 
   useEscapeKey(isOpen, onClose)
+
+  const trimmedType = form.type.trim()
+  const shouldFetchCodePreview = mode === 'create' && trimmedType.length >= 2
+  const codePreview =
+    shouldFetchCodePreview && codePreviewState?.forType === trimmedType
+      ? codePreviewState.code
+      : ''
+  const isLoadingCodePreview =
+    shouldFetchCodePreview && codePreviewState?.forType !== trimmedType
+
+  useEffect(() => {
+    if (!shouldFetchCodePreview) {
+      return
+    }
+
+    let active = true
+
+    getNextEquipmentCode(trimmedType)
+      .then((response) => {
+        if (active) {
+          setCodePreviewState({ code: response.code, forType: trimmedType })
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setCodePreviewState({ code: '', forType: trimmedType })
+        }
+      })
+
+    return () => {
+      active = false
+    }
+  }, [shouldFetchCodePreview, trimmedType])
+
+  const typeCapabilities = useMemo(
+    () => resolveEquipmentTypeCapabilities(form.type, catalogs?.typeConfigs),
+    [catalogs?.typeConfigs, form.type]
+  )
+  const hasExistingNetworkData =
+    mode === 'edit' && Boolean(equipment?.ipAddresses || equipment?.macAddress)
+  const hasExistingHardwareData =
+    mode === 'edit' &&
+    Boolean(
+      equipment?.processor ||
+        equipment?.storageType ||
+        (equipment?.storageCapacityGb !== null && equipment?.storageCapacityGb !== undefined)
+    )
+  const showNetworkFields = typeCapabilities.hasNetworkFields || hasExistingNetworkData
+  const showHardwareFields = typeCapabilities.hasHardwareFields || hasExistingHardwareData
 
   const headquarterLocations = useMemo(
     () =>
@@ -112,7 +167,12 @@ function EquipmentFormModalContent({
     setSubmitError(null)
 
     try {
-      await onSubmit(formToEquipmentPayload(form))
+      await onSubmit(
+        formToEquipmentPayload(form, {
+          includeHardwareFields: showHardwareFields,
+          includeNetworkFields: showNetworkFields,
+        })
+      )
       onClose()
     } catch (error) {
       setSubmitState('error')
@@ -159,9 +219,14 @@ function EquipmentFormModalContent({
 
         <EquipmentFormSections
           catalogs={catalogs}
+          codePreview={codePreview}
           form={form}
+          isLoadingCodePreview={isLoadingCodePreview}
           locationOptions={locationOptions}
           locationSelector={locationSelector}
+          mode={mode}
+          showHardwareFields={showHardwareFields}
+          showNetworkFields={showNetworkFields}
           onChangeField={setField}
           onChangeLocationArea={setLocationArea}
           onChangeLocationFloor={setLocationFloor}

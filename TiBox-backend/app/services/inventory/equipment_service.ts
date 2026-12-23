@@ -3,6 +3,8 @@ import Headquarter from '#models/headquarter'
 import Location from '#models/location'
 import User from '#models/user'
 import AuditService, { type AuditContext } from '#services/audit/audit_service'
+import EquipmentCodeService from '#services/inventory/equipment_code_service'
+import db from '@adonisjs/lucid/services/db'
 import { DateTime } from 'luxon'
 
 type EquipmentPayload = Partial<Equipment>
@@ -51,6 +53,17 @@ export class EquipmentValidationError extends Error {
 
 export default class EquipmentService {
   private auditService = new AuditService()
+  private equipmentCodeService = new EquipmentCodeService()
+
+  async previewNextCode(type: string) {
+    if (!this.equipmentCodeService.canBuildPrefix(type)) {
+      throw new EquipmentValidationError({
+        type: ['Equipment type must contain at least one alphanumeric character'],
+      })
+    }
+
+    return this.equipmentCodeService.previewNextCode(type)
+  }
 
   async list(filters: ListEquipmentFilters) {
     const page = filters.page ?? 1
@@ -148,12 +161,29 @@ export default class EquipmentService {
   }
 
   async create(payload: EquipmentPayload, audit?: AuditContext) {
-    await this.validateBusinessRules(payload)
+    if (!payload.type || !this.equipmentCodeService.canBuildPrefix(payload.type)) {
+      throw new EquipmentValidationError({
+        type: ['Equipment type must contain at least one alphanumeric character'],
+      })
+    }
 
-    const equipment = await Equipment.create({
+    await this.validateBusinessRules({
       ...payload,
-      createdBy: audit?.userId ?? payload.createdBy,
-      updatedBy: audit?.userId ?? payload.updatedBy,
+      internalCode: undefined,
+    })
+
+    const equipment = await db.transaction(async (trx) => {
+      const { code } = await this.equipmentCodeService.generateNextCode(payload.type!, trx)
+
+      return Equipment.create(
+        {
+          ...payload,
+          internalCode: code,
+          createdBy: audit?.userId ?? payload.createdBy,
+          updatedBy: audit?.userId ?? payload.updatedBy,
+        },
+        { client: trx }
+      )
     })
 
     await this.auditService.record({
@@ -211,19 +241,21 @@ export default class EquipmentService {
     }
 
     const oldValues = { ...equipment.$attributes }
+    const updatablePayload = { ...payload }
+    delete updatablePayload.internalCode
 
     await this.validateBusinessRules(
       {
         ...equipment.$attributes,
-        ...payload,
+        ...updatablePayload,
         id: equipment.id,
       },
       equipment.id
     )
 
     equipment.merge({
-      ...payload,
-      updatedBy: audit?.userId ?? payload.updatedBy,
+      ...updatablePayload,
+      updatedBy: audit?.userId ?? updatablePayload.updatedBy,
     })
     await equipment.save()
 

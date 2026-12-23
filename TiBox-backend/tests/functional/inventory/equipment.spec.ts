@@ -39,10 +39,16 @@ type EquipmentCatalogsResponse = {
   }>
   statuses: readonly string[]
   types: string[]
+  typeConfigs: Array<{
+    hasHardwareFields: boolean
+    hasNetworkFields: boolean
+    name: string
+  }>
 }
 
 type EquipmentResponse = {
   id: string
+  internalCode: string
   createdBy: string | null
   ipAddresses: string | null
   macAddress: string | null
@@ -211,7 +217,6 @@ async function createEndUserRole() {
 
 function equipmentPayload(context: Awaited<ReturnType<typeof createInventoryContext>>) {
   return {
-    internalCode: `EQ-${context.suffix}`,
     assetTag: `ASSET-${context.suffix}`,
     serial: `SERIAL-${context.suffix}`,
     type: 'Laptop',
@@ -243,8 +248,9 @@ test.group('Inventory equipment', (group) => {
       .json(equipmentPayload(context))
 
     response.assertCreated()
+    const createdBody = response.body() as unknown as EquipmentResponse
+    assert.match(createdBody.internalCode, /^LAP-\d{4,}$/)
     response.assertBodyContains({
-      internalCode: `EQ-${context.suffix}`,
       currentResponsibleId: context.user.id,
       secondaryResponsibleId: context.secondaryUser.id,
       ipAddresses: '192.168.1.10, 10.0.0.10',
@@ -254,7 +260,8 @@ test.group('Inventory equipment', (group) => {
       storageCapacityGb: 512,
     })
 
-    const equipment = await Equipment.findByOrFail('internal_code', `EQ-${context.suffix}`)
+    const equipment = await Equipment.findByOrFail('serial', `SERIAL-${context.suffix}`)
+    assert.equal(equipment.internalCode, createdBody.internalCode)
     assert.equal(equipment.secondaryResponsibleId, context.secondaryUser.id)
     assert.equal(equipment.ipAddresses, '192.168.1.10, 10.0.0.10')
     assert.equal(equipment.macAddress, 'AA:BB:CC:DD:EE:FF')
@@ -284,7 +291,6 @@ test.group('Inventory equipment', (group) => {
       .loginAs(actor)
       .json({
         ...payload,
-        internalCode: `${payload.internalCode}-copy`,
       })
 
     response.assertStatus(422)
@@ -357,7 +363,6 @@ test.group('Inventory equipment', (group) => {
       .loginAs(actor)
       .json({
         ...equipmentPayload(context),
-        internalCode: `EQ-OTHER-${context.suffix}`,
         assetTag: `ASSET-OTHER-${context.suffix}`,
         serial: `SERIAL-OTHER-${context.suffix}`,
         currentResponsibleId: context.secondaryUser.id,
@@ -408,6 +413,10 @@ test.group('Inventory equipment', (group) => {
     assert.include(body.statuses, 'active')
     assert.include(body.ownershipTypes, 'owned')
     assert.include(body.types, 'Laptop')
+    const laptopConfig = body.typeConfigs.find((item) => item.name === 'Laptop')
+    assert.exists(laptopConfig)
+    assert.isBoolean(laptopConfig!.hasNetworkFields)
+    assert.isBoolean(laptopConfig!.hasHardwareFields)
     assert.include(body.brands, 'Lenovo')
     assert.isTrue(body.responsibles.some((responsible) => responsible.id === context.user.id))
     assert.isTrue(
@@ -491,7 +500,7 @@ test.group('Inventory equipment', (group) => {
       .get('/api/v1/equipment')
       .loginAs(actor)
       .qs({
-        search: `EQ-${context.suffix}`,
+        search: `SERIAL-${context.suffix}`,
       })
     const body = indexResponse.body() as unknown as EquipmentIndexResponse
     assert.equal(body.meta.total, 0)
@@ -500,7 +509,7 @@ test.group('Inventory equipment', (group) => {
       .get('/api/v1/equipment')
       .loginAs(actor)
       .qs({
-        search: `EQ-${context.suffix}`,
+        search: `SERIAL-${context.suffix}`,
         status: 'retired',
       })
     retiredResponse.assertOk()
@@ -537,7 +546,7 @@ test.group('Inventory equipment', (group) => {
       .get('/api/v1/equipment')
       .loginAs(actor)
       .qs({
-        search: `EQ-${context.suffix}`,
+        search: `SERIAL-${context.suffix}`,
       })
     const restoredBody = restoredIndexResponse.body() as unknown as EquipmentIndexResponse
     assert.equal(restoredBody.meta.total, 1)
@@ -547,7 +556,7 @@ test.group('Inventory equipment', (group) => {
       .get('/api/v1/equipment')
       .loginAs(actor)
       .qs({
-        search: `EQ-${context.suffix}`,
+        search: `SERIAL-${context.suffix}`,
         status: 'retired',
       })
     const restoredRetiredBody = restoredRetiredResponse.body() as unknown as EquipmentIndexResponse
@@ -825,5 +834,178 @@ test.group('Inventory equipment', (group) => {
     const ownLoans = ownLoansResponse.body() as unknown as { data: EquipmentLoanResponse[] }
     assert.lengthOf(ownLoans.data, 1)
     assert.equal(ownLoans.data[0].id, requestedLoan.id)
+  })
+
+  test('auto-generates ascending standardized codes and previews the next code', async ({
+    assert,
+    client,
+  }) => {
+    const context = await createInventoryContext()
+    const actor = await createInventoryActor()
+    const basePayload = equipmentPayload(context)
+
+    const firstResponse = await client
+      .post('/api/v1/equipment')
+      .loginAs(actor)
+      .json({
+        ...basePayload,
+        serial: `SN-TOR-1-${context.suffix}`,
+        assetTag: `ACT-TOR-1-${context.suffix}`,
+        type: 'Torre',
+      })
+    firstResponse.assertCreated()
+    const first = firstResponse.body() as unknown as EquipmentResponse
+    assert.equal(first.internalCode, 'TOR-0001')
+
+    const secondResponse = await client
+      .post('/api/v1/equipment')
+      .loginAs(actor)
+      .json({
+        ...basePayload,
+        serial: `SN-TOR-2-${context.suffix}`,
+        assetTag: `ACT-TOR-2-${context.suffix}`,
+        type: 'Torre',
+      })
+    secondResponse.assertCreated()
+    const second = secondResponse.body() as unknown as EquipmentResponse
+    assert.equal(second.internalCode, 'TOR-0002')
+
+    const previewResponse = await client
+      .get('/api/v1/equipment/next-code')
+      .loginAs(actor)
+      .qs({ type: 'Torre' })
+    previewResponse.assertOk()
+    previewResponse.assertBodyContains({
+      prefix: 'TOR',
+      nextNumber: 3,
+      code: 'TOR-0003',
+    })
+  })
+
+  test('continues sequence after existing and retired codes without replacing legacy codes', async ({
+    assert,
+    client,
+  }) => {
+    const context = await createInventoryContext()
+    const actor = await createInventoryActor()
+
+    const legacy = await Equipment.create({
+      internalCode: `EQ-OLD-${context.suffix}`,
+      serial: `SN-LEGACY-${context.suffix}`,
+      type: 'Torre',
+      ownershipType: 'owned',
+      status: 'active',
+    })
+
+    await Equipment.create({
+      internalCode: 'TOR-0007',
+      serial: `SN-TOR-RET-${context.suffix}`,
+      type: 'Torre',
+      ownershipType: 'owned',
+      status: 'retired',
+      deletedAt: DateTime.local(),
+    })
+
+    const createdResponse = await client
+      .post('/api/v1/equipment')
+      .loginAs(actor)
+      .json({
+        ...equipmentPayload(context),
+        serial: `SN-TOR-NEXT-${context.suffix}`,
+        assetTag: `ACT-TOR-NEXT-${context.suffix}`,
+        type: 'Torre',
+      })
+    createdResponse.assertCreated()
+    const created = createdResponse.body() as unknown as EquipmentResponse
+    assert.equal(created.internalCode, 'TOR-0008')
+
+    await legacy.refresh()
+    assert.equal(legacy.internalCode, `EQ-OLD-${context.suffix}`)
+  })
+
+  test('preserves existing internalCode when updating type or sending internalCode', async ({
+    assert,
+    client,
+  }) => {
+    const context = await createInventoryContext()
+    const actor = await createInventoryActor()
+
+    const existing = await Equipment.create({
+      internalCode: `LEGACY-${context.suffix}`,
+      serial: `SN-IMMUTABLE-${context.suffix}`,
+      type: 'Laptop',
+      ownershipType: 'owned',
+      status: 'active',
+    })
+
+    const updateResponse = await client
+      .patch(`/api/v1/equipment/${existing.id}`)
+      .loginAs(actor)
+      .json({
+        internalCode: 'TOR-9999',
+        type: 'Torre',
+      })
+    updateResponse.assertOk()
+    const updated = updateResponse.body() as unknown as EquipmentResponse
+    assert.equal(updated.internalCode, `LEGACY-${context.suffix}`)
+
+    await existing.refresh()
+    assert.equal(existing.internalCode, `LEGACY-${context.suffix}`)
+    assert.equal(existing.type, 'Torre')
+  })
+
+  test('infers default technical field flags for equipment types and allows updates', async ({
+    assert,
+    client,
+  }) => {
+    const suffix = uniqueSuffix()
+    const actor = await createInventoryActor()
+
+    const keyboardRes = await client
+      .post('/api/v1/equipment-types')
+      .loginAs(actor)
+      .json({ name: `Teclado ${suffix}` })
+    keyboardRes.assertCreated()
+    const keyboard = keyboardRes.body() as {
+      hasHardwareFields: boolean
+      hasNetworkFields: boolean
+      id: string
+    }
+    assert.isFalse(keyboard.hasNetworkFields)
+    assert.isFalse(keyboard.hasHardwareFields)
+
+    const towerRes = await client
+      .post('/api/v1/equipment-types')
+      .loginAs(actor)
+      .json({ name: `Torre ${suffix}` })
+    towerRes.assertCreated()
+    towerRes.assertBodyContains({
+      hasNetworkFields: true,
+      hasHardwareFields: true,
+    })
+
+    const printerRes = await client
+      .post('/api/v1/equipment-types')
+      .loginAs(actor)
+      .json({ name: `Impresora ${suffix}` })
+    printerRes.assertCreated()
+    printerRes.assertBodyContains({
+      hasNetworkFields: true,
+      hasHardwareFields: false,
+    })
+
+    const updateRes = await client
+      .patch(`/api/v1/equipment-types/${keyboard.id}`)
+      .loginAs(actor)
+      .json({
+        name: `Teclado ${suffix}`,
+        hasNetworkFields: true,
+        hasHardwareFields: false,
+      })
+    updateRes.assertOk()
+    updateRes.assertBodyContains({
+      hasNetworkFields: true,
+      hasHardwareFields: false,
+    })
   })
 })

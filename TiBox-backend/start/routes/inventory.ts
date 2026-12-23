@@ -27,6 +27,10 @@ export default function inventoryRoutes() {
         .use(middleware.permission({ permissions: ['equipment.view'] }))
         .as('equipment.catalogs')
       router
+        .get('equipment/next-code', [EquipmentController, 'nextCode'])
+        .use(middleware.permission({ permissions: ['equipment.create'] }))
+        .as('equipment.next_code')
+      router
         .get('equipment-types', [EquipmentTypesController, 'index'])
         .use(middleware.permission({ permissions: ['equipment.view'] }))
         .as('equipment_types.index')

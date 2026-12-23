@@ -12,7 +12,6 @@ export type EquipmentImportRow = {
 }
 
 export const equipmentImportTemplateHeaders = [
-  'codigo',
   'serial',
   'tipo',
   'placa_inventario',

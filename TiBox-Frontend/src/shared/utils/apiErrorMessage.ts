@@ -24,6 +24,8 @@ const DOMAIN_MESSAGE_TRANSLATIONS: Record<string, string> = {
   'Equipment has no active assignment': 'El equipo no tiene una asignación activa para devolver.',
   'Equipment not found': 'No se encontró el equipo seleccionado.',
   'Equipment not found or unavailable': 'El equipo no existe o no está disponible.',
+  'Equipment type must contain at least one alphanumeric character':
+    'El tipo de equipo debe contener al menos un carácter alfanumérico para generar el código.',
   'Failure report does not exist': 'El reporte de falla seleccionado no existe.',
   'Frequency months must be at least 1': 'La frecuencia en meses debe ser al menos 1.',
   'Headquarter does not exist': 'La sede seleccionada no existe.',

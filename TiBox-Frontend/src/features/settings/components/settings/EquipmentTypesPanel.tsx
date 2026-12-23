@@ -5,6 +5,7 @@ import {
   type ContextMenuState,
 } from '@/shared/ui/contextActionMenu/ContextActionMenu'
 import type { EquipmentType, EquipmentTypePayload } from '@/features/inventory/types/equipmentCatalogs'
+import { inferEquipmentTypeCapabilities } from '@/features/inventory/utils/equipmentTypeCapabilities'
 import { AddItemButton } from './AddItemButton'
 import { FloatingFormPanel } from './FloatingFormPanel'
 
@@ -16,11 +17,18 @@ type Props = {
   onUpdate: (equipmentTypeId: string, payload: EquipmentTypePayload) => Promise<void>
 }
 
-const emptyForm = { description: '', isActive: true, name: '' }
+const emptyForm = {
+  description: '',
+  hasHardwareFields: false,
+  hasNetworkFields: false,
+  isActive: true,
+  name: '',
+}
 
 export function EquipmentTypesPanel({ canManage, equipmentTypes, onCreate, onDeactivate, onUpdate }: Props) {
   const [editingId, setEditingId] = useState<string | null>(null)
   const [form, setForm] = useState(emptyForm)
+  const [hasManualCapabilityChoice, setHasManualCapabilityChoice] = useState(false)
   const [isOpen, setIsOpen] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -29,6 +37,7 @@ export function EquipmentTypesPanel({ canManage, equipmentTypes, onCreate, onDea
   function closeForm() {
     setEditingId(null)
     setForm(emptyForm)
+    setHasManualCapabilityChoice(false)
     setIsOpen(false)
     setError(null)
   }
@@ -37,9 +46,12 @@ export function EquipmentTypesPanel({ canManage, equipmentTypes, onCreate, onDea
     setEditingId(item.id)
     setForm({
       description: item.description ?? '',
+      hasHardwareFields: item.hasHardwareFields,
+      hasNetworkFields: item.hasNetworkFields,
       isActive: item.isActive,
       name: item.name,
     })
+    setHasManualCapabilityChoice(true)
     setIsOpen(true)
     setError(null)
   }
@@ -50,6 +62,8 @@ export function EquipmentTypesPanel({ canManage, equipmentTypes, onCreate, onDea
     setError(null)
     const payload = {
       description: form.description.trim() || undefined,
+      hasHardwareFields: form.hasHardwareFields,
+      hasNetworkFields: form.hasNetworkFields,
       isActive: form.isActive,
       name: form.name.trim(),
     }
@@ -86,6 +100,7 @@ export function EquipmentTypesPanel({ canManage, equipmentTypes, onCreate, onDea
             onClick={() => {
               setEditingId(null)
               setForm(emptyForm)
+              setHasManualCapabilityChoice(false)
               setIsOpen(true)
             }}
           />
@@ -98,6 +113,7 @@ export function EquipmentTypesPanel({ canManage, equipmentTypes, onCreate, onDea
             <tr>
               <th className="px-4 py-3 font-medium">Nombre</th>
               <th className="px-4 py-3 font-medium">Descripcion</th>
+              <th className="px-4 py-3 font-medium">Campos técnicos</th>
               <th className="px-4 py-3 font-medium">Estado</th>
             </tr>
           </thead>
@@ -133,6 +149,8 @@ export function EquipmentTypesPanel({ canManage, equipmentTypes, onCreate, onDea
                             onSelect: () =>
                               onUpdate(item.id, {
                                 description: item.description ?? undefined,
+                                hasHardwareFields: item.hasHardwareFields,
+                                hasNetworkFields: item.hasNetworkFields,
                                 isActive: true,
                                 name: item.name,
                               }),
@@ -146,6 +164,25 @@ export function EquipmentTypesPanel({ canManage, equipmentTypes, onCreate, onDea
                 <td className="px-4 py-3 font-medium text-white">{item.name}</td>
                 <td className="px-4 py-3 text-slate-400">{item.description || 'Sin descripcion'}</td>
                 <td className="px-4 py-3">
+                  <div className="flex flex-wrap gap-1.5">
+                    {item.hasNetworkFields && (
+                      <span className="inline-flex rounded-md border border-cyan-800 bg-cyan-950/30 px-2 py-0.5 text-xs font-medium text-cyan-200">
+                        Red
+                      </span>
+                    )}
+                    {item.hasHardwareFields && (
+                      <span className="inline-flex rounded-md border border-indigo-800 bg-indigo-950/30 px-2 py-0.5 text-xs font-medium text-indigo-200">
+                        Hardware
+                      </span>
+                    )}
+                    {!item.hasNetworkFields && !item.hasHardwareFields && (
+                      <span className="inline-flex rounded-md border border-slate-700 bg-slate-950 px-2 py-0.5 text-xs font-medium text-slate-400">
+                        Básico
+                      </span>
+                    )}
+                  </div>
+                </td>
+                <td className="px-4 py-3">
                   <span className={`inline-flex rounded-md border px-2 py-1 text-xs font-medium ${item.isActive ? 'border-emerald-800 bg-emerald-950/30 text-emerald-200' : 'border-slate-700 bg-slate-950 text-slate-400'}`}>
                     {item.isActive ? 'Activo' : 'Inactivo'}
                   </span>
@@ -153,7 +190,7 @@ export function EquipmentTypesPanel({ canManage, equipmentTypes, onCreate, onDea
               </tr>
             ))}
             {equipmentTypes.length === 0 && (
-              <tr><td className="px-4 py-8 text-center text-slate-400" colSpan={3}>No hay tipos registrados.</td></tr>
+              <tr><td className="px-4 py-8 text-center text-slate-400" colSpan={4}>No hay tipos registrados.</td></tr>
             )}
           </tbody>
         </table>
@@ -164,12 +201,57 @@ export function EquipmentTypesPanel({ canManage, equipmentTypes, onCreate, onDea
           <form className="space-y-3" onSubmit={submit}>
             <label className="block text-sm">
               <span className="text-slate-500">Nombre</span>
-              <input className="mt-1 w-full rounded-md border border-slate-700 bg-slate-950 px-3 py-2 text-slate-200 outline-none focus:border-cyan-500" maxLength={100} minLength={2} required value={form.name} onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))} />
+              <input
+                className="mt-1 w-full rounded-md border border-slate-700 bg-slate-950 px-3 py-2 text-slate-200 outline-none focus:border-cyan-500"
+                maxLength={100}
+                minLength={2}
+                required
+                value={form.name}
+                onChange={(event) => {
+                  const nextName = event.target.value
+                  setForm((current) => ({
+                    ...current,
+                    name: nextName,
+                    ...(!editingId && !hasManualCapabilityChoice
+                      ? inferEquipmentTypeCapabilities(nextName)
+                      : {}),
+                  }))
+                }}
+              />
             </label>
             <label className="block text-sm">
               <span className="text-slate-500">Descripcion</span>
               <textarea className="mt-1 min-h-24 w-full resize-y rounded-md border border-slate-700 bg-slate-950 px-3 py-2 text-slate-200 outline-none focus:border-cyan-500" value={form.description} onChange={(event) => setForm((current) => ({ ...current, description: event.target.value }))} />
             </label>
+            <div className="space-y-2 rounded-md border border-slate-800 bg-slate-950/60 p-3">
+              <p className="text-xs font-medium uppercase tracking-wide text-slate-400">
+                Campos técnicos en el formulario
+              </p>
+              <label className="flex items-center gap-2 text-sm text-slate-300">
+                <input
+                  checked={form.hasNetworkFields}
+                  className="h-4 w-4 accent-cyan-500"
+                  type="checkbox"
+                  onChange={(event) => {
+                    setHasManualCapabilityChoice(true)
+                    setForm((current) => ({ ...current, hasNetworkFields: event.target.checked }))
+                  }}
+                />
+                Campos de red (IP, MAC)
+              </label>
+              <label className="flex items-center gap-2 text-sm text-slate-300">
+                <input
+                  checked={form.hasHardwareFields}
+                  className="h-4 w-4 accent-cyan-500"
+                  type="checkbox"
+                  onChange={(event) => {
+                    setHasManualCapabilityChoice(true)
+                    setForm((current) => ({ ...current, hasHardwareFields: event.target.checked }))
+                  }}
+                />
+                Campos de hardware (Procesador, almacenamiento)
+              </label>
+            </div>
             <label className="flex items-center gap-2 text-sm text-slate-300">
               <input checked={form.isActive} className="h-4 w-4 accent-cyan-500" type="checkbox" onChange={(event) => setForm((current) => ({ ...current, isActive: event.target.checked }))} />
               Tipo activo

@@ -3,6 +3,7 @@ import EquipmentLifeSheetService from '#services/inventory/equipment_life_sheet_
 import {
   createEquipmentValidator,
   listEquipmentValidator,
+  nextEquipmentCodeValidator,
   updateEquipmentValidator,
 } from '#validators/equipment'
 import type { HttpContext } from '@adonisjs/core/http'
@@ -19,6 +20,23 @@ export default class EquipmentController {
       ...filters,
       visibleToResponsibleId,
     })
+  }
+
+  async nextCode({ request, response }: HttpContext) {
+    const { type } = await request.validateUsing(nextEquipmentCodeValidator)
+
+    try {
+      return await this.equipmentService.previewNextCode(type)
+    } catch (error) {
+      if (error instanceof EquipmentValidationError) {
+        return response.unprocessableEntity({
+          message: error.message,
+          errors: error.errors,
+        })
+      }
+
+      throw error
+    }
   }
 
   async store({ auth, request, response }: HttpContext) {
